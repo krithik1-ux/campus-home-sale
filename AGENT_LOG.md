@@ -1,16 +1,6 @@
 # Agent log
 
-Add a dated entry each time you work with your AI coding agent, with the newest entry at the bottom. Each entry records what you asked the agent, what it produced, and what you checked or changed. Paste your key prompts in exactly as you typed them. Include at least one time the agent got something wrong, and how you caught it.
-
-Copy this outline for each entry:
-
-```markdown
-## YYYY-MM-DD: What you worked on
-
-- **Asked:** "Paste your prompt here."
-- **Agent produced:** What it made or changed.
-- **Checked or changed:** How you checked it, and what you fixed.
-```
+A dated entry for each round, newest at the bottom. Each entry records what was asked, what the agent produced, and what was checked.
 
 ## 2026-11-19: City median sale price chart and table
 
@@ -197,3 +187,16 @@ Copy this outline for each entry:
 - **Asked:** PR #9 is merged. Start a new branch from the latest main. Rewrite README.md for people who visit the repository: replace the template title, remove the template's "Start here" section and other template instructions. Start with the site's title, a one-line description and a prominent link to the live site. Cover what the site answers, the main features, the key data rules (with a pointer to Data and methods), how it was built, the repository layout, the dataset citation exactly as in docs/data_description_sheet.md, and the credits and licenses for ECharts, Leaflet, OpenStreetMap and the fonts. Keep it concise and make every statement match the site. Don't change any site files. Add an AGENT_LOG entry, then open a pull request into main. Don't merge it.
 - **Agent produced:** A new README.md (about 650 words). It starts with the title, the one-line description and the live-site link. It has short sections for what the site answers, the features, the data rules (valid price, days on market, medians), how it was built (with the rounds of pull requests, `scripts/check_answers.py` as the independent check, and `AGENT_LOG.md` as the prompt log), the repository layout, the dataset citation, and the credits with licenses. The template's "Start here" section, its placeholders and the "Who did what" section are removed. No site file changed.
 - **Checked or changed:** Each statement was checked against the site and the data sheet: 11 campuses and 18 cities (the headline numbers), the valid-price rule, the days-on-market definition, Q2 and Q3 using means, the blank-value handling, the Insights section, and the citation text, which matches the data sheet word for word. The licence files named in the credits are in `vendor/`. The README contains no model names. Not checked by you. On GitHub, the README should open with the title and the live-site link. The template text is still in `scripts/README.md` (it says the folder is for scripts that "go here"); that file was not part of this round and is a candidate for a later change.
+
+## 2026-12-15: Final polish
+
+- **Asked:** PR #10 is merged. Start a new branch from the latest main. Final polish, without changing any numbers: fix the empty Explore message box; lay out the Explore cards without large empty areas; end Q1's x-axis at a round value just above the largest bar; widen Q10's campus dropdown; add space after the Insights table and reword the sentence that starts with a digit; rewrite scripts/README.md; remove leftover template text from the repository, outside vendor/ and data/. Check at 1280, 768 and 375 px in light and dark mode, confirm Q1 to Q10 and Explore are unchanged, add an AGENT_LOG entry, and open a pull request titled "Final polish". Don't merge it.
+- **Agent produced:**
+  - The Explore message now has its own class. It takes no space when empty and has no box or spinner. Only the page-level loading message uses the status class, and a test confirms that exactly one element has it.
+  - The Explore cards: Location and Sale stack in one column, Home sits below them, and Ranges runs beside the column. No card is stretched.
+  - Q1's axis ends at $1,000,000, the next round value above the largest bar ($889,000).
+  - Q10's campus dropdown spans two columns on desktop, so the full name fits.
+  - Insights: space between the table and the paragraph after it. The sentence now reads "Two of these five cities have the same median either way: Athens, GA and Gainesville, FL." and no longer starts with a digit.
+  - `scripts/README.md` describes what the folder holds now: `check_answers.py`, the standard-library script that computes Q1–Q10 and the Insights figures independently, how to run it, and how its output was compared with the page.
+  - Template text removed: the instructions and outline at the top of AGENT_LOG.md, the React and "ask your agent" comments in `pages.yml` (behaviour unchanged), a stale section reference in the checker's docstring, and the scripts README.
+- **Checked or changed:** A browser test ran 62 checks across 1280, 768 and 375 px in light and dark mode, all passing. They cover the loading and Explore messages, the single status element, Q1's axis, the Q10 dropdown width, the Insights wording and spacing, and no sideways scrolling. The Q1–Q10 answers and Explore results match `main` (30 of 30 comparisons). The only change to text is the Insights sentence above. The screenshot of Explore at 1280 px was checked by eye. The Q1 and Q10 screenshots were not reviewed by eye. Remaining template-like wording in the log is in old entries describing earlier work, which is left as written. Not yet checked by you.

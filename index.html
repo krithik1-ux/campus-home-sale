@@ -154,12 +154,14 @@
     .method-data p { margin: 0 0 0.9rem; max-width: 52rem; }
     .insights p { margin: 0 0 0.9rem; max-width: 52rem; }
     .insights h3 { margin-top: 1.5rem; }
+    .insights #ins1-after { margin-top: var(--s5); }
 
     .controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--s4); align-items: end; margin: 0 0 var(--s5); }
     .controls label {
       display: flex; flex-direction: column; gap: var(--s1); font-size: 0.875rem; color: var(--muted); min-width: 0;
     }
     .controls > .actions { grid-column: 1 / -1; }
+    .controls .wide { grid-column: span 2; }
     .controls select, .controls input {
       -webkit-appearance: none; appearance: none; width: 100%; max-width: 100%; height: 2.5rem;
       font: 400 0.95rem var(--font-body); color: var(--text); background-color: var(--field);
@@ -214,8 +216,9 @@
     .tile-label { font-size: 0.875rem; color: var(--muted); }
     .tile-value { font: 700 1.6rem/1.25 var(--font-head); font-variant-numeric: tabular-nums; }
     .tile-note { font-size: 0.8rem; color: var(--muted); }
-    #f-message { min-height: 1.5em; }
-    #f-message.empty { color: var(--accent); }
+    .explore-message { margin: var(--s3) 0 0; }
+    .explore-message:empty { display: none; }
+    .explore-message.empty { color: var(--accent); }
     .count-line { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: var(--s3) 0 0; }
     .map-block { margin: 0.5rem 0 1.25rem; }
     .map { height: 380px; border: 1px solid var(--rule); border-radius: 6px; background: var(--map-bg); }
@@ -257,7 +260,11 @@
     .actions { display: flex; flex-wrap: wrap; gap: 0.6rem 0.9rem; align-items: center; width: 100%; }
     .actions .note { margin: 0; }
     /* Explore filters: four columns on a desktop, two on a tablet, one on a phone. Range fields take two columns. */
-    #filters { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+    #filters { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "location ranges" "sale ranges" "home ranges"; align-items: start; }
+    #filters > .group-location { grid-area: location; }
+    #filters > .group-sale { grid-area: sale; }
+    #filters > .group-home { grid-area: home; }
+    #filters > .group-ranges { grid-area: ranges; }
 
     .compare, .places { margin: 1.5rem 0 0; }
     .compare h3, .places h3 { margin-top: 0; }
@@ -279,7 +286,8 @@
 
     @media (max-width: 1100px) {
       .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      #filters { grid-template-columns: minmax(0, 1fr); }
+      #filters { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; }
+      #filters > .group { grid-area: auto; }
       .group-home .group-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 760px) {
@@ -288,6 +296,7 @@
     }
     @media (max-width: 600px) {
       .group-fields, .group-home .group-fields { grid-template-columns: minmax(0, 1fr); }
+      .controls .wide { grid-column: auto; }
       .headline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .map { height: 300px; }
       .page { padding: var(--s5) var(--s4) var(--s6); }
@@ -502,7 +511,7 @@
         <p class="note">Year built: a home with no year built is left out only when this range is narrowed. Unknown means the source left the value blank. Unknown is never counted as No.</p>
 
         <p id="f-count" class="count-line" aria-live="polite"></p>
-        <p id="f-message" class="status" role="status"></p>
+        <p id="f-message" class="explore-message" role="status"></p>
 
         <div class="map-block">
           <p class="chart-title" id="map-title">Campus areas. Click a marker to filter by that campus area. Marker area shows the sales that match the other filters.</p>
@@ -615,7 +624,7 @@
         <p class="qlabel">Question 10</p>
         <h2 id="q10-title">How far from campus are the homes that fit a budget and a bedroom count?</h2>
         <div class="controls">
-          <label>Campus area <select id="q10-campus" data-param="q10campus" data-slug></select></label>
+          <label class="wide">Campus area <select id="q10-campus" data-param="q10campus" data-slug></select></label>
           <label>Maximum budget <input id="q10-budget" data-param="q10budget" type="number" min="0" step="1000" inputmode="numeric"></label>
           <label>Minimum bedrooms <select id="q10-beds" data-param="q10beds"></select></label>
         </div>
@@ -1088,7 +1097,7 @@
             }
           },
           xAxis: Object.assign({
-            type: "value", min: 0, max: niceRange(0, top.hiValue * 1.2, 4).max,
+            type: "value", min: 0, max: niceRange(0, top.hiValue * 1.1, 2).max,
             axisLabel: { color: MUTED, formatter: moneyShort },
             splitLine: { lineStyle: { color: SPLIT } }
           }, axisTitle("Median sale price")),
@@ -1753,7 +1762,7 @@
         }
         if (f.note) text = text ? text + " " + f.note : f.note;
         msg.textContent = text;
-        msg.className = empty ? "status empty" : "status";
+        msg.className = empty ? "explore-message empty" : "explore-message";
 
         updateMap(noCampus, f.campus);
         updateCompare();
@@ -2450,8 +2459,10 @@
         para(after, [
           "Medians barely move. Across these five cities, the largest change in a median is " + money(Math.abs(biggestMedian.medValid - biggestMedian.medAll)) +
             " (" + biggestMedian.city + "), while the largest change in a mean is " + money(Math.abs(top[0].change)) + " (" + top[0].city + "). " +
-            count(sameMedian.length) + " of these five cities have the same median either way" +
-            (sameMedian.length ? ": " + listNames(sameMedian) + "." : ".")
+            (sameMedian.length
+              ? ["None", "One", "Two", "Three", "Four", "Five"][sameMedian.length] + " of these five cities " +
+                (sameMedian.length === 1 ? "has" : "have") + " the same median either way: " + listNames(sameMedian) + "."
+              : "None of these five cities has the same median either way.")
         ]);
         var risers = top.filter(function (r) { return r.change > 0; });
         para(after, [

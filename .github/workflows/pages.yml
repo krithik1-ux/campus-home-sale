@@ -1,8 +1,6 @@
-# Publishes this repository's files to GitHub Pages each time you push to main.
-# Nothing is built: the site goes live exactly as the files are in the repository.
-# Using a framework that needs a build step, such as React? Ask your agent to add the build
-# steps before "Package the files" and to change its path to the build output folder, such as dist.
-# Before it can publish, turn on GitHub Pages: Settings, then Pages, then set Source to "GitHub Actions".
+# Publishes this repository's files to GitHub Pages on each push to main, or when run from the Actions tab.
+# Nothing is built: the site is published exactly as the files are in the repository.
+# GitHub Pages must be set to publish from GitHub Actions (Settings, Pages, Source).
 
 name: Publish site to GitHub Pages
 
