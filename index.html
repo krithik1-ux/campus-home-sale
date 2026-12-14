@@ -138,25 +138,56 @@
     .controls label {
       display: flex; flex-direction: column; gap: var(--s1); font-size: 0.875rem; color: var(--muted); min-width: 0;
     }
-    .controls > .range-field { grid-column: span 2; }
     .controls > .actions { grid-column: 1 / -1; }
     .controls select, .controls input {
-      font: inherit; color: var(--text); background: var(--field); width: 100%; max-width: 100%;
-      padding: 0.4rem 0.5rem; border: 1px solid var(--field-border); border-radius: 4px;
+      -webkit-appearance: none; appearance: none; width: 100%; max-width: 100%; height: 2.5rem;
+      font: 400 0.95rem var(--font-body); color: var(--text); background-color: var(--field);
+      padding: 0 var(--s3); border: 1px solid var(--field-border); border-radius: 6px;
     }
+    .controls select {
+      padding-right: 2.3rem; cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23374151' stroke-width='1.8'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 0.8rem center; background-size: 12px 8px;
+    }
+    html[data-theme="dark"] .controls select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23cfd8e3' stroke-width='1.8'/%3E%3C/svg%3E");
+    }
+    .controls input::placeholder { color: var(--muted); opacity: 1; }
+    .controls select:hover, .controls input:hover { border-color: var(--text); }
+    /* Filter groups: Location, Sale, Home and Ranges, each with its fields in an even grid */
+    .group { border: 1px solid var(--rule); border-radius: 8px; padding: var(--s2) var(--s4) var(--s4); margin: 0; min-width: 0; }
+    .group > legend { font: 600 0.75rem/1 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0 var(--s2); }
+    .group-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3) var(--s4); align-items: end; }
+    .group-home .group-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .group-ranges .group-fields { grid-template-columns: minmax(0, 1fr); }
+    .group-ranges .range-field { margin: 0; }
     .controls button, .seg button {
-      font: inherit; color: var(--text); background: var(--field); cursor: pointer;
-      padding: 0.42rem 0.9rem; border: 1px solid var(--text); border-radius: 4px;
+      font: 600 0.9rem var(--font-body); color: var(--text); background: var(--field); cursor: pointer;
+      height: 2.5rem; padding: 0 var(--s4); border: 1px solid var(--field-border); border-radius: 6px;
     }
+    .controls button:hover, .seg button:hover, #theme-toggle:hover { background: var(--panel); border-color: var(--text); }
+    .controls button:active, .seg button:active, #theme-toggle:active { transform: translateY(1px); }
     .seg { display: inline-flex; gap: 0; margin: 0 0 0.75rem; }
     .seg button { border-radius: 0; margin-left: -1px; border-color: var(--field-border); }
     .seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
     .seg button:last-child { border-radius: 0 4px 4px 0; }
     .seg button[aria-pressed="true"] { background: var(--text); color: var(--surface); border-color: var(--text); }
     .controls select:focus-visible, .controls input:focus-visible, .controls button:focus-visible, .seg button:focus-visible,
-    #theme-toggle:focus-visible, button.sort:focus-visible, nav.jump a:focus-visible {
-      outline: 3px solid var(--accent); outline-offset: 1px;
+    #theme-toggle:focus-visible, button.sort:focus-visible, nav.jump a:focus-visible, .map-label:focus-visible {
+      outline: 3px solid var(--accent); outline-offset: 2px;
     }
+    #theme-toggle {
+      font: 600 0.9rem var(--font-body); height: 2.5rem; padding: 0 var(--s4); border: 1px solid var(--field-border);
+      border-radius: 6px;
+    }
+    .leaflet-tooltip.map-label {
+      background: none; border: 0; box-shadow: none; padding: 0; color: var(--text);
+      font: 600 12px/1.2 var(--font-body); pointer-events: none;
+      text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 2px var(--surface);
+    }
+    .leaflet-tooltip.map-label::before { display: none; }
+    tbody tr:hover td { background: var(--panel); }
+    th[aria-sort="ascending"] button.sort, th[aria-sort="descending"] button.sort { color: var(--accent); }
     .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; margin-top: 1rem; }
     .tile { border: 1px solid var(--rule); background: var(--panel); border-radius: 6px; padding: var(--s4); min-width: 0; }
     .tile-label { font-size: 0.875rem; color: var(--muted); }
@@ -205,7 +236,7 @@
     .actions { display: flex; flex-wrap: wrap; gap: 0.6rem 0.9rem; align-items: center; width: 100%; }
     .actions .note { margin: 0; }
     /* Explore filters: four columns on a desktop, two on a tablet, one on a phone. Range fields take two columns. */
-    #filters { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
+    #filters { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 
     .compare, .places { margin: 1.5rem 0 0; }
     .compare h3, .places h3 { margin-top: 0; }
@@ -227,15 +258,15 @@
 
     @media (max-width: 1100px) {
       .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      #filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #filters { grid-template-columns: minmax(0, 1fr); }
+      .group-home .group-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 760px) {
       .grid { grid-template-columns: 1fr; }
       .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 600px) {
-      #filters { grid-template-columns: minmax(0, 1fr); }
-      .controls > .range-field { grid-column: auto; }
+      .group-fields, .group-home .group-fields { grid-template-columns: minmax(0, 1fr); }
       .headline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .map { height: 300px; }
       .page { padding: var(--s5) var(--s4) var(--s6); }
@@ -366,6 +397,7 @@
           <div class="figure">
             <p class="chart-title">Days from listing to contract, by campus area, valid prices with both dates. Highlighted: the slowest and the fastest.</p>
             <div id="q5-chart" class="chart" role="img"></div>
+            <p class="note" id="q5-note"></p>
           </div>
         </div>
       </section>
@@ -386,43 +418,63 @@
         <h2 id="explore-title">Explore: filter the sales</h2>
         <p class="note">The valid-price rule always applies: a price under $10,000 or over $5,000,000 is never counted, even if a wider range is typed. Ranges include their end values. Q1 to Q6 do not use these filters. Every filter is saved in the page address, so a copied link opens the same view.</p>
         <form id="filters" class="controls" onsubmit="return false">
-          <label>Campus area <select id="f-campus" data-param="campus" data-slug></select></label>
-          <label>City <select id="f-city" data-param="city" data-slug></select></label>
-          <label>Year of sale <select id="f-year" data-param="year"></select></label>
-          <label>Bedrooms (exact) <select id="f-beds" data-param="beds"></select></label>
-          <label>Minimum price <input id="f-min" data-param="min" type="number" min="0" step="1000" inputmode="numeric" placeholder="10000"></label>
-          <label>Maximum price <input id="f-max" data-param="max" type="number" min="0" step="1000" inputmode="numeric" placeholder="5000000"></label>
-          <fieldset class="range-field">
-            <legend>Distance from campus, miles</legend>
-            <div class="dual">
-              <input id="dist-lo" type="range" aria-label="Minimum distance from campus, miles">
-              <input id="dist-hi" type="range" aria-label="Maximum distance from campus, miles">
-            </div>
-            <div class="pair">
-              <label>Minimum <input id="f-dmin" data-param="dmin" type="number" step="any" inputmode="decimal"></label>
-              <label>Maximum <input id="f-dmax" data-param="dmax" type="number" step="any" inputmode="decimal"></label>
+          <fieldset class="group group-location">
+            <legend>Location</legend>
+            <div class="group-fields">
+              <label>Campus area <select id="f-campus" data-param="campus" data-slug></select></label>
+              <label>City <select id="f-city" data-param="city" data-slug></select></label>
             </div>
           </fieldset>
-          <fieldset class="range-field">
-            <legend>Year built</legend>
-            <div class="dual">
-              <input id="year-lo" type="range" aria-label="Earliest year built">
-              <input id="year-hi" type="range" aria-label="Latest year built">
-            </div>
-            <div class="pair">
-              <label>From <input id="f-ymin" data-param="ymin" type="number" step="any" inputmode="numeric"></label>
-              <label>To <input id="f-ymax" data-param="ymax" type="number" step="any" inputmode="numeric"></label>
+          <fieldset class="group group-sale">
+            <legend>Sale</legend>
+            <div class="group-fields">
+              <label>Year of sale <select id="f-year" data-param="year"></select></label>
+              <label>Bedrooms (exact) <select id="f-beds" data-param="beds"></select></label>
+              <label>Minimum price <input id="f-min" data-param="min" type="number" min="0" step="1000" inputmode="numeric" placeholder="10000"></label>
+              <label>Maximum price <input id="f-max" data-param="max" type="number" min="0" step="1000" inputmode="numeric" placeholder="5000000"></label>
             </div>
           </fieldset>
-          <label>Garage <select id="f-garage" data-param="garage">
-            <option value="any" selected>Any</option><option value="yes">Yes</option><option value="no">No</option><option value="unknown">Unknown</option>
-          </select></label>
-          <label>Basement <select id="f-basement" data-param="basement">
-            <option value="any" selected>Any</option><option value="yes">Yes</option><option value="no">No</option><option value="unknown">Unknown</option>
-          </select></label>
-          <label>Fireplace <select id="f-fireplace" data-param="fireplace">
-            <option value="any" selected>Any</option><option value="yes">Yes</option><option value="no">No</option><option value="unknown">Unknown</option>
-          </select></label>
+          <fieldset class="group group-home">
+            <legend>Home</legend>
+            <div class="group-fields">
+              <label>Garage <select id="f-garage" data-param="garage">
+                <option value="any" selected>Any</option><option value="yes">Yes</option><option value="no">No</option><option value="unknown">Unknown</option>
+              </select></label>
+              <label>Basement <select id="f-basement" data-param="basement">
+                <option value="any" selected>Any</option><option value="yes">Yes</option><option value="no">No</option><option value="unknown">Unknown</option>
+              </select></label>
+              <label>Fireplace <select id="f-fireplace" data-param="fireplace">
+                <option value="any" selected>Any</option><option value="yes">Yes</option><option value="no">No</option><option value="unknown">Unknown</option>
+              </select></label>
+            </div>
+          </fieldset>
+          <fieldset class="group group-ranges">
+            <legend>Ranges</legend>
+            <div class="group-fields">
+              <fieldset class="range-field">
+                <legend>Distance from campus, miles</legend>
+                <div class="dual">
+                  <input id="dist-lo" type="range" aria-label="Minimum distance from campus, miles">
+                  <input id="dist-hi" type="range" aria-label="Maximum distance from campus, miles">
+                </div>
+                <div class="pair">
+                  <label>Minimum <input id="f-dmin" data-param="dmin" type="number" step="any" inputmode="decimal"></label>
+                  <label>Maximum <input id="f-dmax" data-param="dmax" type="number" step="any" inputmode="decimal"></label>
+                </div>
+              </fieldset>
+              <fieldset class="range-field">
+                <legend>Year built</legend>
+                <div class="dual">
+                  <input id="year-lo" type="range" aria-label="Earliest year built">
+                  <input id="year-hi" type="range" aria-label="Latest year built">
+                </div>
+                <div class="pair">
+                  <label>From <input id="f-ymin" data-param="ymin" type="number" step="any" inputmode="numeric"></label>
+                  <label>To <input id="f-ymax" data-param="ymax" type="number" step="any" inputmode="numeric"></label>
+                </div>
+              </fieldset>
+            </div>
+          </fieldset>
           <div class="actions">
             <button type="button" id="f-reset">Reset filters</button>
             <button type="button" id="f-copy">Copy link to this view</button>
@@ -438,7 +490,7 @@
           <p class="chart-title" id="map-title">Campus areas. Click a marker to filter by that campus area. Marker area shows the sales that match the other filters.</p>
           <div id="map" class="map" role="group" aria-labelledby="map-title"></div>
           <p id="map-selected" class="note" role="status"></p>
-          <p class="note">Each marker sits at the median location of that campus area's sales, because the data sheet does not give the landmark coordinates. Marker areas use one fixed scale, so they compare across filter changes. Map tiles: OpenStreetMap contributors and CARTO.</p>
+          <p class="note">Each marker sits at the median location of that campus area's sales, because the data sheet does not give the landmark coordinates. Marker areas use one fixed scale, so they compare across filter changes. Map tiles: OpenStreetMap contributors.</p>
         </div>
 
         <div class="tiles">
@@ -939,6 +991,36 @@
         });
         return option;
       }
+      // Axis helpers. Axis bounds are rounded to a round step so the axis starts and ends on round numbers.
+      var DAYS_AXIS_MAX = 200;   // Q5 stops here so the boxes stay readable; longer sales are counted in a note
+      var pctAxisFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+      function niceStep(span, ticks) {
+        var raw = span / ticks;
+        if (!(raw > 0)) return 1;
+        var mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+        var f = raw / mag;
+        var m = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
+        return m * mag;
+      }
+      // A range widened to round numbers: min is rounded down and max is rounded up to a step.
+      function niceRange(lo, hi, ticks) {
+        var step = niceStep(hi - lo, ticks);
+        var min = Math.floor(lo / step + 1e-9) * step, max = Math.ceil(hi / step - 1e-9) * step;
+        return { min: Number(min.toFixed(10)), max: Number(max.toFixed(10)), step: step };
+      }
+      function moneyShort(v) {
+        if (v === 0) return "$0";
+        if (Math.abs(v) >= 1000000) return "$" + dec1.format(v / 1000000) + "M";
+        return "$" + dec0.format(Math.round(v / 1000)) + "k";
+      }
+      function pctShort(v) { return pctAxisFmt.format(v * 100) + "%"; }
+      function daysShort(v) { return int0.format(v) + " days"; }
+      function axisTitle(text) {
+        return { name: text, nameLocation: "middle", nameGap: 30, nameTextStyle: { color: MUTED, fontSize: 13 } };
+      }
+      function categoryTitle(text) {
+        return { name: text, nameLocation: "end", nameTextStyle: { color: MUTED, fontSize: 13 } };
+      }
       function makeChart(id, height, option, label) {
         var el = document.getElementById(id);
         el.style.height = height + "px";
@@ -996,7 +1078,7 @@
         var hiSet = new Set(top.hi);
         makeChart("q1-chart", 26 * ordered.length + 40, {
           textStyle: TEXT_STYLE,
-          grid: { left: 8, right: 90, top: 4, bottom: 4, containLabel: true },
+          grid: { left: 8, right: 90, top: 26, bottom: 46, containLabel: true },
           tooltip: {
             trigger: "item",
             formatter: function (p) {
@@ -1004,14 +1086,18 @@
                 count(p.data.n) + " sales (valid prices)";
             }
           },
-          xAxis: { type: "value", min: 0, max: top.hiValue * 1.2, show: false },
-          yAxis: {
+          xAxis: Object.assign({
+            type: "value", min: 0, max: niceRange(0, top.hiValue * 1.2, 4).max,
+            axisLabel: { color: MUTED, formatter: moneyShort },
+            splitLine: { lineStyle: { color: SPLIT } }
+          }, axisTitle("Median sale price")),
+          yAxis: Object.assign({
             type: "category",
             data: ordered.map(function (x) { return x.city; }),
             axisTick: { show: false },
             axisLine: { show: false },
             axisLabel: catLabel()
-          },
+          }, categoryTitle("City")),
           series: [{
             type: "bar",
             barWidth: 16,
@@ -1067,23 +1153,24 @@
         });
         makeChart("q2-chart", 30 * ordered.length + 60, {
           textStyle: TEXT_STYLE,
-          grid: { left: 8, right: 96, top: 8, bottom: 30, containLabel: true },
+          grid: { left: 8, right: 96, top: 26, bottom: 46, containLabel: true },
           tooltip: { trigger: "item", formatter: function (p) { return p.data.tip; } },
           xAxis: {
             type: "value",
             // Room on both sides so the end labels of the first and last city do not run off the chart
-            min: function (v) { return v.min - 0.25 * (v.max - v.min); },
-            max: function (v) { return v.max + 0.12 * (v.max - v.min); },
-            axisLabel: { color: MUTED, hideOverlap: true, formatter: function (v) { return "$" + int0.format(Math.round(v / 1000)) + "k"; } },
+            min: function (v) { return niceRange(v.min - 0.25 * (v.max - v.min), v.max + 0.12 * (v.max - v.min), 5).min; },
+            max: function (v) { return niceRange(v.min - 0.25 * (v.max - v.min), v.max + 0.12 * (v.max - v.min), 5).max; },
+            name: "Sale price", nameLocation: "middle", nameGap: 28, nameTextStyle: { color: MUTED, fontSize: 13 },
+            axisLabel: { color: MUTED, hideOverlap: true, formatter: moneyShort },
             splitLine: { lineStyle: { color: SPLIT } }
           },
-          yAxis: {
+          yAxis: Object.assign({
             type: "category",
             data: ordered.map(function (x) { return x.city; }),
             axisTick: { show: false },
             axisLine: { show: false },
             axisLabel: catLabel()
-          },
+          }, categoryTitle("City")),
           series: [
             {
               name: "Gap", type: "custom", silent: true, z: 1,
@@ -1221,7 +1308,7 @@
         var hiSet = new Set(up.hi.concat(d.q4down.map(function (x) { return x.campus; })));
         makeChart("q4-chart", 38 * ordered.length + 50, {
           textStyle: TEXT_STYLE,
-          grid: { left: 8, right: 70, top: 6, bottom: 24, containLabel: true },
+          grid: { left: 8, right: 70, top: 26, bottom: 46, containLabel: true },
           tooltip: {
             trigger: "item",
             formatter: function (p) {
@@ -1232,18 +1319,21 @@
           },
           xAxis: {
             type: "value",
-            // Leave room on the left of the longest negative bar for its label
-            min: function (v) { return Math.min(0, v.min) - 0.1 * (v.max - v.min); },
-            axisLabel: { color: MUTED, formatter: function (v) { return dec0.format(v * 100) + "%"; } },
-            splitLine: { lineStyle: { color: SPLIT } }
+            // Leave room on the left of the longest negative bar, so its label clears the campus names
+            min: function (v) { return niceRange(Math.min(0, v.min) - 0.3 * (v.max - v.min), Math.max(0, v.max), 4).min; },
+            max: function (v) { return niceRange(Math.min(0, v.min), Math.max(0, v.max), 4).max; },
+            axisLabel: { color: MUTED, formatter: pctShort },
+            splitLine: { lineStyle: { color: SPLIT } },
+            name: "Change in median sale price, 2024 to 2025", nameLocation: "middle", nameGap: 30,
+            nameTextStyle: { color: MUTED, fontSize: 13 }
           },
-          yAxis: {
+          yAxis: Object.assign({
             type: "category",
             data: ordered.map(function (x) { return x.campus; }),
             axisTick: { show: false },
             axisLine: { show: true, onZero: false, lineStyle: { color: MID } },
-            axisLabel: catLabel()
-          },
+            axisLabel: catLabel({ margin: 14 })
+          }, categoryTitle("Campus area")),
           series: [{
             type: "bar", barWidth: 18,
             data: ordered.map(function (x) {
@@ -1301,18 +1391,22 @@
           });
         });
         var medianByCampus = new Map(d.q5.map(function (x) { return [x.campus, x.median]; }));
+        var beyond = d.valid.filter(function (s) { return s.days !== null && s.days > DAYS_AXIS_MAX; }).length;
+        byId("q5-note").textContent = "The axis stops at " + DAYS_AXIS_MAX + " days so the boxes stay readable. " +
+          count(beyond) + " valid-price sales took longer than " + DAYS_AXIS_MAX + " days (the longest took " +
+          count(d.maxDays) + "). Those sales are not drawn, but every median, box and whisker uses all of them.";
         makeChart("q5-chart", (NARROW ? 66 : 50) * ordered.length + 70, {
           textStyle: TEXT_STYLE,
-          grid: { left: 8, right: 24, top: 10, bottom: 40, containLabel: true },
+          grid: { left: 8, right: 40, top: 26, bottom: 46, containLabel: true },
           tooltip: { trigger: "item", formatter: function (p) { return p.data.tip; } },
           xAxis: {
-            type: "value", min: 0,
+            type: "value", min: 0, max: DAYS_AXIS_MAX, interval: 50,
             name: "Days from listing to contract", nameLocation: "middle", nameGap: 28,
-            nameTextStyle: { color: MUTED },
-            axisLabel: { color: MUTED, hideOverlap: true },
+            nameTextStyle: { color: MUTED, fontSize: 13 },
+            axisLabel: { color: MUTED, hideOverlap: true, formatter: daysShort },
             splitLine: { lineStyle: { color: SPLIT } }
           },
-          yAxis: {
+          yAxis: Object.assign({
             type: "category",
             data: ordered.map(function (x) { return x.campus; }),
             axisTick: { show: false },
@@ -1321,7 +1415,7 @@
               lineHeight: 17,
               formatter: function (name) { return name + "\nmedian " + days(medianByCampus.get(name)); }
             })
-          },
+          }, categoryTitle("Campus area")),
           series: [
             { name: "Days", type: "boxplot", data: boxData, boxWidth: [14, 26], z: 2 },
             { name: "Outliers", type: "scatter", symbolSize: 5, data: outlierData, z: 3 }
@@ -1355,7 +1449,7 @@
         var hiSet = new Set(top.hi.concat(top.lo));
         makeChart("q6-chart", 34 * ordered.length + 50, {
           textStyle: TEXT_STYLE,
-          grid: { left: 8, right: 80, top: 6, bottom: 8, containLabel: true },
+          grid: { left: 8, right: 80, top: 26, bottom: 46, containLabel: true },
           tooltip: {
             trigger: "item",
             formatter: function (p) {
@@ -1364,14 +1458,19 @@
                 " of sales<br>" + count(x.n) + " sales used<br>Share " + pct(x.ratio, 2);
             }
           },
-          xAxis: { type: "value", min: 0, show: false },
-          yAxis: {
+          xAxis: Object.assign({
+            type: "value", min: 0,
+            max: function (v) { return niceRange(0, v.max * 1.15, 4).max; },
+            axisLabel: { color: MUTED, formatter: pctShort },
+            splitLine: { lineStyle: { color: SPLIT } }
+          }, axisTitle("Annual tax as a share of sale price")),
+          yAxis: Object.assign({
             type: "category",
             data: ordered.map(function (x) { return x.campus; }),
             axisTick: { show: false },
             axisLine: { show: false },
             axisLabel: catLabel()
-          },
+          }, categoryTitle("Campus area")),
           series: [{
             type: "bar", barWidth: 18,
             data: ordered.map(function (x) {
@@ -1456,17 +1555,21 @@
         out.sort(function (a, b) { return a.value - b.value || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0); });
         return out;
       }
-      function hBarOption(items, labelFmt, tipFmt) {
-        // items are in display order, bottom to top
+      function hBarOption(items, labelFmt, tipFmt, axes) {
+        // items are in display order, bottom to top. axes: { x, xFormat, y } are the axis titles and value format.
         return {
           textStyle: TEXT_STYLE,
-          grid: { left: 8, right: 90, top: 4, bottom: 4, containLabel: true },
+          grid: { left: 8, right: 90, top: 26, bottom: 46, containLabel: true },
           tooltip: { trigger: "item", formatter: function (p) { return tipFmt(p.data.item); } },
-          xAxis: { type: "value", min: 0, max: function (v) { return v.max * 1.2; }, show: false },
-          yAxis: {
+          xAxis: Object.assign({
+            type: "value", min: 0, max: function (v) { return niceRange(0, v.max * 1.2, 4).max; },
+            axisLabel: { color: MUTED, formatter: axes.xFormat },
+            splitLine: { lineStyle: { color: SPLIT } }
+          }, axisTitle(axes.x)),
+          yAxis: Object.assign({
             type: "category", data: items.map(function (i) { return i.name; }),
             axisTick: { show: false }, axisLine: { show: false }, axisLabel: catLabel()
-          },
+          }, categoryTitle(axes.y)),
           series: [{
             type: "bar", barWidth: 16,
             data: items.map(function (i) { return { value: i.value, item: i, itemStyle: { color: i.hi ? ACCENT : BAR } }; }),
@@ -1475,18 +1578,23 @@
           }]
         };
       }
-      function vBarOption(items, labelFmt, tipFmt) {
-        // items are in left-to-right order
+      function vBarOption(items, labelFmt, tipFmt, axes) {
+        // items are in left-to-right order. axes: { x, y, yFormat } are the axis titles and count format.
+        var top = items.reduce(function (m, i) { return Math.max(m, i.value); }, 0);
         return {
           textStyle: TEXT_STYLE,
-          grid: { left: 8, right: 8, top: 24, bottom: 34, containLabel: true },
+          grid: { left: 8, right: 8, top: 26, bottom: 60, containLabel: true },
           tooltip: { trigger: "item", formatter: function (p) { return tipFmt(p.data.item); } },
-          xAxis: {
+          xAxis: Object.assign({
             type: "category", data: items.map(function (i) { return i.name; }),
             axisTick: { show: false }, axisLine: { lineStyle: { color: MID } },
             axisLabel: { fontSize: 12, color: TEXT, interval: 0, hideOverlap: false }
-          },
-          yAxis: { type: "value", min: 0, show: false, splitLine: { show: false } },
+          }, axisTitle(axes.x)),
+          yAxis: Object.assign({
+            type: "value", min: 0, max: niceRange(0, top * 1.15, 4).max,
+            axisLabel: { color: MUTED, formatter: axes.yFormat },
+            splitLine: { lineStyle: { color: SPLIT } }
+          }, categoryTitle(axes.y)),
           series: [{
             type: "bar", barWidth: "60%",
             data: items.map(function (i) { return { value: i.value, item: i, itemStyle: { color: i.hi ? ACCENT : BAR } }; }),
@@ -1661,7 +1769,21 @@
         refreshExplore();
       }
 
-      // ---- Campus map (Leaflet, OpenStreetMap-based CARTO tiles) ----
+      // ---- Campus map (Leaflet, OpenStreetMap tiles) ----
+      // Short names and label sides for the markers. The sides keep the Midwest labels apart.
+      var MAP_LABELS = {
+        "University of Wisconsin-Madison": ["Wisconsin", "top"],
+        "University of Florida": ["Florida", "right"],
+        "Purdue University": ["Purdue", "right"],
+        "University of Illinois Urbana-Champaign": ["Illinois", "left"],
+        "University of Michigan": ["Michigan", "right"],
+        "The University of North Carolina at Chapel Hill": ["UNC Chapel Hill", "right"],
+        "University of Georgia": ["Georgia", "right"],
+        "University of Virginia": ["Virginia", "left"],
+        "The University of Iowa": ["Iowa", "left"],
+        "The Pennsylvania State University": ["Penn State", "right"],
+        "University of California, Davis": ["UC Davis", "right"]
+      };
       function setupMap(d, campuses) {
         var box = byId("map");
         if (typeof L === "undefined") {
@@ -1691,7 +1813,8 @@
           mk.layer = L.circleMarker(center, {
             radius: 6, color: SURFACE, weight: 1.5, fillColor: MID, fillOpacity: 0.55
           }).addTo(map);
-          mk.layer.bindTooltip(function () { return mk.label; });
+          var short = MAP_LABELS[campus] || [campus, "right"];
+          mk.layer.bindTooltip(short[0], { permanent: true, direction: short[1], className: "map-label", interactive: false });
           mk.layer.on("click", function () { toggleCampus(campus); });
           mk.path = mk.layer.getElement();
           if (mk.path) {
@@ -1870,7 +1993,8 @@
         });
         drawChart("q7-chart", 26 * items.length + 40, hBarOption(items,
           function (v) { return money(v); },
-          function (i) { return "<b>" + i.name + "</b><br>Median " + money(i.value) + "<br>" + salesText(i.n) + " (valid prices)"; }
+          function (i) { return "<b>" + i.name + "</b><br>Median " + money(i.value) + "<br>" + salesText(i.n) + " (valid prices)"; },
+          { x: "Median sale price", xFormat: moneyShort, y: "City" }
         ), "Bar chart of the median sale price by city for " + beds + "-bedroom homes. Highlighted: " +
           listNames(ext.lo) + ", at " + money(ext.loValue) + ".");
       }
@@ -1913,7 +2037,8 @@
         });
         drawChart("q8-chart", 26 * items.length + 40, hBarOption(items,
           function (v) { return days(v); },
-          function (i) { return "<b>" + i.name + "</b><br>Median " + days(i.value) + "<br>" + salesText(i.n) + " used"; }
+          function (i) { return "<b>" + i.name + "</b><br>Median " + days(i.value) + "<br>" + salesText(i.n) + " used"; },
+          { x: "Median days on market", xFormat: daysShort, y: "City" }
         ), "Bar chart of median days on market by city, valid prices from " + rangeText + ". Highlighted: " +
           listNames(ext.lo) + ", at " + days(ext.loValue) + ".");
       }
@@ -1946,7 +2071,8 @@
         });
         drawChart("q9-chart", 300, vBarOption(items,
           function (v) { return count(v); },
-          function (i) { return "<b>" + i.month + " " + year + "</b><br>" + salesText(i.value); }
+          function (i) { return "<b>" + i.month + " " + year + "</b><br>" + salesText(i.value); },
+          { x: "Month of sale", y: "Number of sales", yFormat: count }
         ), "Column chart of sales by month for " + city + " in " + year + ". Highlighted: " + listNames(most) +
           ", with " + salesText(top) + ".");
       }
@@ -1978,7 +2104,8 @@
         });
         drawChart("q10-chart", 300, vBarOption(items,
           function (v) { return count(v); },
-          function (i) { return "<b>" + i.name + " miles</b><br>" + salesText(i.value); }
+          function (i) { return "<b>" + i.name + " miles</b><br>" + salesText(i.value); },
+          { x: "Miles to campus", y: "Number of sales", yFormat: count }
         ), "Histogram of miles to campus for " + campus + ", 1-mile bins. Highlighted: the bin " +
           medBin + " to " + (medBin + 1) + " miles, which holds the median of " + dec1.format(med) + " miles.");
       }
