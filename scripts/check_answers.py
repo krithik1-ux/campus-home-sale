@@ -238,6 +238,7 @@ def main():
     print_extension(extension_results(rows, valid))
     print_explore(explore_results(valid))
     print_places(place_results(valid))
+    print_insights(insights_results(rows, valid))
 
 # ---- Q7 to Q10 (round 2). Each takes the rows it needs and returns plain numbers. ----
 
@@ -569,6 +570,62 @@ def print_extension(ext):
             f"{i}-{i + 1}: {c:,}" for i, c in enumerate(q["bins"])))
 
 
+# ---- Round 5: Insights, part 1. What the price rule changes. ----
+INSIGHT_TOP = 5  # cities shown in the before-and-after table
+
+
+def insights_results(rows, valid_rows):
+    """Before (all rows) and after (valid prices) figures for the Insights section."""
+    all_prices = [int(r["sale_price"]) for r in rows]
+    valid_prices = [int(r["sale_price"]) for r in valid_rows]
+    by_all = defaultdict(list)
+    by_valid = defaultdict(list)
+    for r in rows:
+        by_all[city_of_row(r)].append(int(r["sale_price"]))
+    for r in valid_rows:
+        by_valid[city_of_row(r)].append(int(r["sale_price"]))
+    mean_all = {c: sum(v) / len(v) for c, v in by_all.items()}
+    mean_valid = {c: sum(v) / len(v) for c, v in by_valid.items()}
+
+    def ranks(m):
+        order = sorted(m, key=lambda c: (-m[c], c))
+        return {c: i + 1 for i, c in enumerate(order)}
+
+    rank_all, rank_valid = ranks(mean_all), ranks(mean_valid)
+    cities = {}
+    for c in mean_all:
+        cities[c] = {
+            "sales_all": len(by_all[c]), "sales_valid": len(by_valid[c]),
+            "mean_all": mean_all[c], "mean_valid": mean_valid[c],
+            "change": mean_valid[c] - mean_all[c],
+            "median_all": statistics.median(by_all[c]), "median_valid": statistics.median(by_valid[c]),
+            "rank_all": rank_all[c], "rank_valid": rank_valid[c],
+        }
+    top = sorted(cities, key=lambda c: (-abs(cities[c]["change"]), c))[:INSIGHT_TOP]
+    return {
+        "rows": len(rows), "valid": len(valid_rows), "left_out": len(rows) - len(valid_rows),
+        "under_min": sum(1 for p in all_prices if p < MIN_PRICE),
+        "over_max": sum(1 for p in all_prices if p > MAX_PRICE),
+        "max_price": max(all_prices),
+        "mean_all": sum(all_prices) / len(all_prices), "mean_valid": sum(valid_prices) / len(valid_prices),
+        "median_all": statistics.median(all_prices), "median_valid": statistics.median(valid_prices),
+        "top": top, "cities": cities,
+    }
+
+
+def print_insights(ins):
+    print("Insights, part 1: what the price rule changes")
+    print(f"  Rows {ins['rows']:,}; valid {ins['valid']:,}; left out {ins['left_out']:,} "
+          f"({ins['under_min']} under $10,000, {ins['over_max']} over $5,000,000; highest price {usd(ins['max_price'])})")
+    print(f"  Mean, all rows {usd(ins['mean_all'])}; valid prices {usd(ins['mean_valid'])}")
+    print(f"  Median, all rows {usd(ins['median_all'])}; valid prices {usd(ins['median_valid'])}")
+    for c in ins["top"]:
+        v = ins["cities"][c]
+        print(f"  {c}: mean {usd(v['mean_all'])} -> {usd(v['mean_valid'])} (change {usd(v['change'])}), "
+              f"rank #{v['rank_all']} -> #{v['rank_valid']}, median {usd(v['median_all'])} -> {usd(v['median_valid'])}")
+    print()
+
+
 if __name__ == "__main__":
     if "--json" in sys.argv:
         all_rows = load_rows()
@@ -576,6 +633,7 @@ if __name__ == "__main__":
         out = extension_results(all_rows, valid_rows)
         out["explore"] = explore_results(valid_rows)
         out["places"] = place_results(valid_rows)
+        out["insights"] = insights_results(all_rows, valid_rows)
         print(json.dumps(out, indent=1))
     else:
         main()

@@ -104,6 +104,8 @@
     .method-data ul { margin: 0 0 0.9rem; padding-left: 1.25rem; }
     .method-data li { margin-bottom: 0.4rem; }
     .method-data p { margin: 0 0 0.9rem; max-width: 52rem; }
+    .insights p { margin: 0 0 0.9rem; max-width: 52rem; }
+    .insights h3 { margin-top: 1.5rem; }
 
     .controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: flex-end; margin: 0 0 1.25rem; }
     .controls label {
@@ -242,7 +244,7 @@
       </p>
       <p id="status" class="status" role="status">Loading the sales data and computing the answers&hellip;</p>
       <nav class="jump" id="jump" hidden aria-label="Questions">
-        <a href="#q1">Q1</a><a href="#q2">Q2</a><a href="#q3">Q3</a><a href="#q4">Q4</a><a href="#q5">Q5</a><a href="#q6">Q6</a><a href="#explore">Explore</a><a href="#q7">Q7</a><a href="#q8">Q8</a><a href="#q9">Q9</a><a href="#q10">Q10</a><a href="#method-data">Data and methods</a>
+        <a href="#q1">Q1</a><a href="#q2">Q2</a><a href="#q3">Q3</a><a href="#q4">Q4</a><a href="#q5">Q5</a><a href="#q6">Q6</a><a href="#explore">Explore</a><a href="#q7">Q7</a><a href="#q8">Q8</a><a href="#q9">Q9</a><a href="#q10">Q10</a><a href="#insights">Insights</a><a href="#method-data">Data and methods</a>
       </nav>
     </header>
 
@@ -503,6 +505,23 @@
             <div id="q10-chart" class="chart" role="img"></div>
           </div>
         </div>
+      </section>
+      <section class="question insights" id="insights" aria-labelledby="insights-title">
+        <h2 id="insights-title">Insights</h2>
+        <h3>Part 1. Data quality: the price rule</h3>
+        <div id="ins1-text"></div>
+        <p class="note">The five cities whose mean moves most when invalid prices are left out. Rank 1 is the highest mean.</p>
+        <div class="table-wrap">
+          <table class="compare-table stack" id="ins-table">
+            <thead>
+              <tr><th scope="col">City</th><th scope="col" class="num">Sales, all rows</th><th scope="col" class="num">Sales, valid</th><th scope="col" class="num">Mean, all rows</th><th scope="col" class="num">Mean, valid</th><th scope="col" class="num">Change in mean</th><th scope="col" class="num">Median, all rows</th><th scope="col" class="num">Median, valid</th><th scope="col" class="num">Rank by mean</th></tr>
+            </thead>
+            <tbody id="ins-rows"></tbody>
+          </table>
+        </div>
+        <div id="ins1-after"></div>
+        <h3>Part 2. Working with a coding agent</h3>
+        <div id="ins2-text"></div>
       </section>
       <section class="question method-data" id="method-data" aria-labelledby="method-data-title">
         <h2 id="method-data-title">Data and methods</h2>
@@ -2158,6 +2177,115 @@
         });
       }
 
+      // ---- Insights ----
+      // Part 1: the price rule. Every number is computed here from the rows.
+      function renderInsights(d) {
+        var all = d.sales, valid = d.valid;
+        var pAll = all.map(function (s) { return s.price; });
+        var pValid = valid.map(function (s) { return s.price; });
+        var meanAll = meanOf(pAll), meanValid = meanOf(pValid);
+        var medAll = medianOf(pAll), medValid = medianOf(pValid);
+        var left = all.length - valid.length;
+        var maxPrice = pAll.reduce(function (a, b) { return Math.max(a, b); }, -Infinity);
+        var allBy = groupBy(all, function (s) { return s.city; });
+        var validBy = groupBy(valid, function (s) { return s.city; });
+        var rows = d.q3.filter(function (r) { return r.meanValid !== undefined; }).map(function (r) {
+          var a = allBy.get(r.city).map(function (s) { return s.price; });
+          var v = validBy.get(r.city).map(function (s) { return s.price; });
+          return {
+            city: r.city, nAll: a.length, nValid: v.length,
+            meanAll: r.meanAll, meanValid: r.meanValid, change: r.meanValid - r.meanAll,
+            medAll: medianOf(a), medValid: medianOf(v), rankAll: r.rankAll, rankValid: r.rankValid
+          };
+        });
+        rows.sort(function (x, y) {
+          return Math.abs(y.change) - Math.abs(x.change) || (x.city < y.city ? -1 : x.city > y.city ? 1 : 0);
+        });
+        var top = rows.slice(0, 5);
+        var athens = rows.filter(function (r) { return r.city === "Athens, GA"; })[0];
+        var biggestMedian = top.reduce(function (best, r) {
+          return Math.abs(r.medValid - r.medAll) > Math.abs(best.medValid - best.medAll) ? r : best;
+        }, top[0]);
+        var sameMedian = top.filter(function (r) { return r.medValid === r.medAll; }).map(function (r) { return r.city; });
+        var rising = top.filter(function (r) { return r.change > 0; }).map(function (r) { return r.city; });
+        function signed(x) { return (x < 0 ? "−" : "+") + money(Math.abs(x)); }
+
+        var before = byId("ins1-text"), after = byId("ins1-after");
+        before.textContent = "";
+        after.textContent = "";
+        para(before, [
+          "The data description sheet warns that some sale prices are impossible. In this data, the highest recorded price is " +
+            money(maxPrice) + ". This page uses one rule: a sale is valid when its price is from " + money(MIN_PRICE) + " to " + money(MAX_PRICE) +
+            ", inclusive. That leaves out " + count(left) + " of " + count(all.length) + " sales: " + count(d.underMin) +
+            " under " + money(MIN_PRICE) + " and " + count(d.overMax) + " over " + money(MAX_PRICE) + "."
+        ]);
+        para(before, [
+          "The rule changes the mean but not the median. Across all " + count(all.length) + " rows the mean is " + money(meanAll) +
+            "; with valid prices only it is " + money(meanValid) + ", a fall of " + money(meanAll - meanValid) + ". " +
+            "The median is " + money(medAll) + " with all rows and " + money(medValid) + " with valid prices."
+        ]);
+        var ath = athens;
+        para(before, [
+          "The largest change in a city mean is in " + top[0].city + ", from " + money(top[0].meanAll) + " to " + money(top[0].meanValid) +
+            ". " + ath.city + "'s mean falls from " + money(ath.meanAll) + " to " + money(ath.meanValid) +
+            ", and its rank moves from #" + ath.rankAll + " to #" + ath.rankValid + ". The table shows the five cities that move most."
+        ]);
+
+        var tbody = byId("ins-rows");
+        tbody.textContent = "";
+        top.forEach(function (r) {
+          var tr = document.createElement("tr");
+          var cells = [
+            ["City", r.city], ["Sales, all rows", count(r.nAll)], ["Sales, valid", count(r.nValid)],
+            ["Mean, all rows", money(r.meanAll)], ["Mean, valid", money(r.meanValid)], ["Change in mean", signed(r.change)],
+            ["Median, all rows", money(r.medAll)], ["Median, valid", money(r.medValid)],
+            ["Rank by mean", "#" + r.rankAll + " to #" + r.rankValid]
+          ];
+          cells.forEach(function (c, i) {
+            var td = document.createElement(i === 0 ? "th" : "td");
+            if (i === 0) td.setAttribute("scope", "row");
+            td.setAttribute("data-label", c[0]);
+            if (i === 0) td.className = "name";
+            td.textContent = c[1];
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+
+        para(after, [
+          "Medians barely move. Across these five cities, the largest change in a median is " + money(Math.abs(biggestMedian.medValid - biggestMedian.medAll)) +
+            " (" + biggestMedian.city + "), while the largest change in a mean is " + money(Math.abs(top[0].change)) + " (" + top[0].city + "). " +
+            count(sameMedian.length) + " of these five cities have the same median either way" +
+            (sameMedian.length ? ": " + listNames(sameMedian) + "." : ".")
+        ]);
+        var risers = top.filter(function (r) { return r.change > 0; });
+        para(after, [
+          risers.length === 0
+            ? "None of these five cities has a higher mean after the rule is applied."
+            : "Among these five cities, the mean rises only in " + listNames(risers.map(function (r) { return r.city; })) +
+              ", from " + money(risers[0].meanAll) + " to " + money(risers[0].meanValid) +
+              (risers[0].rankAll === risers[0].rankValid ? ". Its rank stays at #" + risers[0].rankAll + "." : ".")
+        ]);
+      }
+
+      // Part 2: written in the user's voice from their notes. No figures are computed here.
+      function renderInsightsAgent() {
+        var box = byId("ins2-text");
+        box.textContent = "";
+        [
+          "I have used pandas, SQL and Jupyter notebooks for a long time: in school, in personal projects and at my job. I prefer working with a coding agent now. The agent does most of the work, and my job becomes checking that it does what is needed and that there are no errors. It moves slow work along very fast.",
+          "I was surprised that Claude Code could edit the repository directly and open pull requests. That makes automating tasks very achievable.",
+          "At the start of this project, my first prompt asked the agent to keep \"the table\" on index.html, but the page was still the placeholder with no table. The agent stopped and asked instead of guessing. It also caught the typo \"shale price\". The first push failed with a 403, because the Claude GitHub App was not installed on the repository. I had to install it before the agent could open a pull request.",
+          "The map showed an \"API KEY REQUIRED\" watermark on the live site. The agent's tests could not load map tiles, so it never saw the problem. I caught it by checking the live site, and the agent switched to OpenStreetMap.",
+          "The agent wrote a separate Python script, scripts/check_answers.py, and compared it with the page. I compared every answer before merging, and all Q1 to Q10 answers matched.",
+          "In a notebook, shareable links, a map, dark mode and a phone layout would have taken far longer. I could have done the analysis itself, the medians, ranks and ties, in pandas. Checking a website's numbers in a browser was new to me."
+        ].forEach(function (text) {
+          var p = document.createElement("p");
+          p.textContent = text;
+          box.appendChild(p);
+        });
+      }
+
       // ---- Light and dark ----
       function setTheme(theme) {
         document.documentElement.setAttribute("data-theme", theme);
@@ -2216,6 +2344,8 @@
         renderQ8(d);
         renderQ9(d);
         renderQ10(d);
+        renderInsights(d);
+        renderInsightsAgent();
         window.addEventListener("resize", function () {
           charts.forEach(function (c) { if (!c.isDisposed()) c.resize(); });
           if (explore.map) explore.map.map.invalidateSize();
