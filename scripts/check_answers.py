@@ -237,6 +237,7 @@ def main():
     # ---- Q7 to Q10 at the tested settings ----
     print_extension(extension_results(rows, valid))
     print_explore(explore_results(valid))
+    print_places(place_results(valid))
 
 # ---- Q7 to Q10 (round 2). Each takes the rows it needs and returns plain numbers. ----
 
@@ -373,11 +374,11 @@ def explore_record(r):
     }
 
 
-def explore_pass(rec, f, dom, skip_campus=False):
+def explore_pass(rec, f, dom, skip_campus=False, skip_city=False):
     """True when a valid-price sale matches the filters. Every range includes both end values."""
     if not skip_campus and "campus" in f and rec["campus"] != f["campus"]:
         return False
-    if "city" in f and rec["city"] != f["city"]:
+    if not skip_city and "city" in f and rec["city"] != f["city"]:
         return False
     if "beds" in f and rec["beds"] != f["beds"]:
         return False
@@ -452,6 +453,81 @@ def print_explore(results):
     print()
 
 
+# ---- Round 4: the side-by-side comparison and the results table ----
+# Each case: the Explore filters, then the two places compared. The comparison ignores the campus area and
+# the city filters; the results table follows every filter.
+PLACE_CASES = [
+    ({}, ("city", "Champaign, IL"), ("city", "Madison, WI")),
+    ({"garage": "yes", "beds": 3, "ymin": 1990, "ymax": 2010},
+     ("campus", "University of Illinois Urbana-Champaign"), ("campus", "University of Georgia")),
+    ({"min": 200000, "max": 400000, "dmin": 0.5, "dmax": 2.0}, ("city", "Iowa City, IA"), ("city", "Athens, GA")),
+    ({"fireplace": "unknown", "campus": "University of Georgia"},
+     ("campus", "University of Virginia"), ("city", "Gainesville, FL")),
+]
+
+
+def place_stats(recs):
+    """Median figures for a group of sales, as display strings and raw numbers. None where no sale has the fact."""
+    n = len(recs)
+    prices = [x["price"] for x in recs]
+    ppsf = [x["price"] / x["sqft"] for x in recs if x["sqft"] is not None]
+    day_values = [x["days"] for x in recs if x["days"] is not None]
+    miles = [x["miles"] for x in recs]
+    raw = {
+        "n": n,
+        "price": statistics.median(prices) if n else None,
+        "ppsf": statistics.median(ppsf) if ppsf else None,
+        "days": statistics.median(day_values) if day_values else None,
+        "miles": statistics.median(miles) if n else None,
+    }
+    show = {
+        "n": f"{n:,}",
+        "price": usd(raw["price"]) if raw["price"] is not None else None,
+        "ppsf": usd(raw["ppsf"]) + " per sq ft" if raw["ppsf"] is not None else None,
+        "days": days(raw["days"]) if raw["days"] is not None else None,
+        "miles": f"{round_half_up(raw['miles'], 1)} miles" if raw["miles"] is not None else None,
+    }
+    return {"raw": raw, "show": show}
+
+
+def place_results(valid_rows, dom_source=None):
+    recs = [explore_record(r) for r in valid_rows]
+    dom = {
+        "miles": (min(x["miles"] for x in recs), max(x["miles"] for x in recs)),
+        "built": (min(x["built"] for x in recs if x["built"] is not None),
+                  max(x["built"] for x in recs if x["built"] is not None)),
+    }
+    out = []
+    for filters, a, b in PLACE_CASES:
+        def in_place(x, p):
+            return x["city"] == p[1] if p[0] == "city" else x["campus"] == p[1]
+        compare_rows = [x for x in recs if explore_pass(x, filters, dom, skip_campus=True, skip_city=True)]
+        table_rows = [x for x in recs if explore_pass(x, filters, dom)]
+        cities = sorted({x["city"] for x in recs})
+        campuses = sorted({x["campus"] for x in recs})
+        out.append({
+            "filters": filters,
+            "a": {"kind": a[0], "name": a[1], **place_stats([x for x in compare_rows if in_place(x, a)])},
+            "b": {"kind": b[0], "name": b[1], **place_stats([x for x in compare_rows if in_place(x, b)])},
+            "tables": {
+                "city": {c: place_stats([x for x in table_rows if x["city"] == c]) for c in cities},
+                "campus": {c: place_stats([x for x in table_rows if x["campus"] == c]) for c in campuses},
+            },
+        })
+    return out
+
+
+def print_places(results):
+    print("Comparison and results by place (round 4)")
+    for i, q in enumerate(results):
+        print(f"  Case {i + 1}: filters {q['filters'] or 'every filter at Any'}")
+        for key in ("a", "b"):
+            v = q[key]
+            print(f"    {v['kind']} {v['name']}: " + ", ".join(
+                f"{k} {v['show'][k] if v['show'][k] is not None else 'No sales'}" for k in v["show"]))
+    print()
+
+
 def city_of_row(r):
     return f"{r['city'].strip()}, {r['state'].strip()}"
 
@@ -499,6 +575,7 @@ if __name__ == "__main__":
         valid_rows = [r for r in all_rows if MIN_PRICE <= int(r["sale_price"]) <= MAX_PRICE]
         out = extension_results(all_rows, valid_rows)
         out["explore"] = explore_results(valid_rows)
+        out["places"] = place_results(valid_rows)
         print(json.dumps(out, indent=1))
     else:
         main()
