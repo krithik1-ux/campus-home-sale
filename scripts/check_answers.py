@@ -6,15 +6,15 @@ Run from anywhere:
 
 Reads data/college_town_home_sales.csv and prints each answer, Q1 to Q6, then
 Q7 to Q10 at the settings the page is tested with (see SETTINGS below), then the
-Explore filter cases (see EXPLORE_CASES). Uses only
+Explore filter cases (see EXPLORE_CASES), then the Insights part 1 figures. Uses only
 the Python standard library. It never writes to the dataset files, and it writes
 no files at all.
 
     python3 scripts/check_answers.py --json
 
-prints the Q7 to Q10 and Explore results as JSON instead. The browser test reads that JSON.
+prints the Q7 to Q10 and Explore results as JSON instead. The browser checks compare the page with that output.
 
-Rules (see the page's "How the numbers are made" section):
+Rules (see the Data and methods section of index.html):
   - Valid price: sale_price from $10,000 to $5,000,000 inclusive.
     Q2 and the first ranking in Q3 use all rows.
   - City: city + ", " + state (18 values). Campus area: the university column (11 values).
