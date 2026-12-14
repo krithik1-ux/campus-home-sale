@@ -5,13 +5,14 @@ Run from anywhere:
     python3 scripts/check_answers.py
 
 Reads data/college_town_home_sales.csv and prints each answer, Q1 to Q6, then
-Q7 to Q10 at the settings the page is tested with (see SETTINGS below). Uses only
+Q7 to Q10 at the settings the page is tested with (see SETTINGS below), then the
+Explore filter cases (see EXPLORE_CASES). Uses only
 the Python standard library. It never writes to the dataset files, and it writes
 no files at all.
 
     python3 scripts/check_answers.py --json
 
-prints the Q7 to Q10 results as JSON instead. The browser test reads that JSON.
+prints the Q7 to Q10 and Explore results as JSON instead. The browser test reads that JSON.
 
 Rules (see the page's "How the numbers are made" section):
   - Valid price: sale_price from $10,000 to $5,000,000 inclusive.
@@ -235,6 +236,7 @@ def main():
 
     # ---- Q7 to Q10 at the tested settings ----
     print_extension(extension_results(rows, valid))
+    print_explore(explore_results(valid))
 
 # ---- Q7 to Q10 (round 2). Each takes the rows it needs and returns plain numbers. ----
 
@@ -330,6 +332,126 @@ def extension_results(rows, valid):
     return out
 
 
+# ---- Explore (round 3): key numbers and map counts for a few filter combinations ----
+# Each case is a set of filter values, named as they appear in the page address. A missing value means Any.
+EXPLORE_CASES = [
+    ("Every filter at Any, full ranges", {}),
+    ("city=iowa-city-ia&beds=3", {"city": "Iowa City, IA", "beds": 3}),
+    ("campus UIUC, dmin 0.5, dmax 2, ymin 1990, ymax 2010, garage yes, basement no, fireplace unknown",
+     {"campus": "University of Illinois Urbana-Champaign", "dmin": 0.5, "dmax": 2.0, "ymin": 1990, "ymax": 2010,
+      "garage": "yes", "basement": "no", "fireplace": "unknown"}),
+    ("dmin 1 and dmax 1 (both end values included)", {"dmin": 1.0, "dmax": 1.0}),
+    ("ymin 1960 (narrowed, so a blank year built is left out)", {"ymin": 1960}),
+    ("ymin 1900 and ymax 2026 (full range, so a blank year built is kept)", {"ymin": 1900, "ymax": 2026}),
+    ("min 200000, max 400000, UIUC, 3 beds, ymin 1960",
+     {"min": 200000, "max": 400000, "campus": "University of Illinois Urbana-Champaign", "beds": 3, "ymin": 1960}),
+    ("University of Georgia, garage no, fireplace yes",
+     {"campus": "University of Georgia", "garage": "no", "fireplace": "yes"}),
+    ("fireplace Unknown (a blank value, never counted as No)", {"fireplace": "unknown"}),
+]
+
+
+def explore_record(r):
+    def flag(text):
+        return None if text.strip() == "" else int(text)
+    sqft = int(r["living_area_sqft"]) if r["living_area_sqft"].strip() else 0
+    built = r["year_built"].strip()
+    listed, contracted = r["list_date"], r["contract_date"]
+    return {
+        "city": city_of_row(r),
+        "campus": r["university"],
+        "price": int(r["sale_price"]),
+        "beds": int(r["beds"]),
+        "miles": float(r["miles_to_campus"]),
+        "year": r["sale_date"][:4] if r["sale_date"] else None,
+        "days": (date.fromisoformat(contracted) - date.fromisoformat(listed)).days if listed and contracted else None,
+        "sqft": sqft if sqft != 0 else None,
+        "built": int(built) if built else None,
+        "garage": flag(r["has_garage"]),
+        "basement": flag(r["has_basement"]),
+        "fireplace": flag(r["has_fireplace"]),
+    }
+
+
+def explore_pass(rec, f, dom, skip_campus=False):
+    """True when a valid-price sale matches the filters. Every range includes both end values."""
+    if not skip_campus and "campus" in f and rec["campus"] != f["campus"]:
+        return False
+    if "city" in f and rec["city"] != f["city"]:
+        return False
+    if "beds" in f and rec["beds"] != f["beds"]:
+        return False
+    lo = min(max(f.get("min", MIN_PRICE), MIN_PRICE), MAX_PRICE)
+    hi = min(max(f.get("max", MAX_PRICE), MIN_PRICE), MAX_PRICE)
+    if not lo <= rec["price"] <= hi:
+        return False
+    dlo = min(max(f.get("dmin", dom["miles"][0]), dom["miles"][0]), dom["miles"][1])
+    dhi = min(max(f.get("dmax", dom["miles"][1]), dom["miles"][0]), dom["miles"][1])
+    if not dlo <= rec["miles"] <= dhi:
+        return False
+    ylo = min(max(f.get("ymin", dom["built"][0]), dom["built"][0]), dom["built"][1])
+    yhi = min(max(f.get("ymax", dom["built"][1]), dom["built"][0]), dom["built"][1])
+    narrowed = ylo > dom["built"][0] or yhi < dom["built"][1]
+    if rec["built"] is None:
+        if narrowed:
+            return False
+    elif not ylo <= rec["built"] <= yhi:
+        return False
+    for key in ("garage", "basement", "fireplace"):
+        want, value = f.get(key, "any"), rec[key]
+        if want == "yes" and value != 1:
+            return False
+        if want == "no" and value != 0:
+            return False
+        if want == "unknown" and value is not None:
+            return False
+    return True
+
+
+def explore_results(valid_rows):
+    recs = [explore_record(r) for r in valid_rows]
+    dom = {
+        "miles": (min(x["miles"] for x in recs), max(x["miles"] for x in recs)),
+        "built": (min(x["built"] for x in recs if x["built"] is not None),
+                  max(x["built"] for x in recs if x["built"] is not None)),
+    }
+    campuses = sorted({x["campus"] for x in recs})
+    out = []
+    for label, f in EXPLORE_CASES:
+        rows = [x for x in recs if explore_pass(x, f, dom)]
+        prices = [x["price"] for x in rows]
+        day_values = [x["days"] for x in rows if x["days"] is not None]
+        ppsf = [x["price"] / x["sqft"] for x in rows if x["sqft"] is not None]
+        tally = {c: 0 for c in campuses}
+        for x in recs:
+            if explore_pass(x, f, dom, skip_campus=True):
+                tally[x["campus"]] += 1
+        out.append({
+            "label": label,
+            "count": len(rows),
+            "valid_count": len(recs),
+            "median_price": statistics.median(prices) if rows else None,
+            "median_days": statistics.median(day_values) if day_values else None,
+            "median_ppsf": statistics.median(ppsf) if ppsf else None,
+            "map_counts": tally,
+        })
+    return out
+
+
+def print_explore(results):
+    print("Explore (round 3): key numbers and map counts, valid prices")
+    for q in results:
+        print(f"  {q['label']}")
+        print(f"    {q['count']:,} of {q['valid_count']:,} sales match")
+        print(f"    Median sale price: {usd(q['median_price']) if q['count'] else 'No sales'}")
+        print(f"    Median days on market: {days(q['median_days']) if q['median_days'] is not None else 'No sales'}")
+        print(f"    Median price per sq ft: "
+              f"{usd(q['median_ppsf']) + ' per sq ft' if q['median_ppsf'] is not None else 'No sales'}")
+        print("    Map counts (every filter but campus): " + "; ".join(
+            f"{c} {n:,}" for c, n in q["map_counts"].items()))
+    print()
+
+
 def city_of_row(r):
     return f"{r['city'].strip()}, {r['state'].strip()}"
 
@@ -375,6 +497,8 @@ if __name__ == "__main__":
     if "--json" in sys.argv:
         all_rows = load_rows()
         valid_rows = [r for r in all_rows if MIN_PRICE <= int(r["sale_price"]) <= MAX_PRICE]
-        print(json.dumps(extension_results(all_rows, valid_rows), indent=1))
+        out = extension_results(all_rows, valid_rows)
+        out["explore"] = explore_results(valid_rows)
+        print(json.dumps(out, indent=1))
     else:
         main()
