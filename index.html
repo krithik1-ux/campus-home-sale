@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>College-town home sales: Q1 to Q10</title>
-  <link rel="icon" href="data:,">
+  <title>College-town home sales</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23a9400a'/%3E%3Cpath d='M7 22V15l9-7 9 7v7h-6v-5h-6v5z' fill='%23ffffff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <script>
     // Before the first paint: the choice saved for this visit, else the system setting
@@ -83,9 +83,23 @@
     .headline .sub { font-size: 0.8rem; color: var(--muted); }
     .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.75rem 1rem; }
     .top h1 { flex: 1 1 18rem; }
-    .lede { color: var(--muted); max-width: 48rem; margin: 0 0 var(--s4); }
-    .status { color: var(--muted); margin: 1rem 0 0; }
-    .status.error { color: var(--accent); }
+    .lede { color: var(--muted); max-width: 48rem; margin: var(--s3) 0 var(--s4); }
+    a { color: var(--accent); text-underline-offset: 2px; }
+    .status {
+      display: flex; align-items: center; gap: var(--s3); margin: var(--s5) 0 0; padding: var(--s4);
+      color: var(--text); background: var(--panel); border: 1px solid var(--rule); border-radius: 8px;
+    }
+    .status::before {
+      content: ""; flex: 0 0 auto; width: 1.1rem; height: 1.1rem; border-radius: 50%;
+      border: 2px solid var(--muted); border-right-color: transparent; animation: spin 0.9s linear infinite;
+    }
+    .status.error { border-color: var(--accent); }
+    .status.error::before { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .status::before { animation: none; } }
+    .title-block { flex: 1 1 18rem; min-width: 0; }
+    .subtitle { font: 400 1.1rem/1.4 var(--font-body); color: var(--muted); margin: 0; }
+    .method-link { margin: var(--s5) 0 0; color: var(--muted); }
     nav.jump { margin: 1rem 0 0; font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; }
     nav.jump a { color: var(--text); }
     #theme-toggle {
@@ -236,7 +250,7 @@
     .actions { display: flex; flex-wrap: wrap; gap: 0.6rem 0.9rem; align-items: center; width: 100%; }
     .actions .note { margin: 0; }
     /* Explore filters: four columns on a desktop, two on a tablet, one on a phone. Range fields take two columns. */
-    #filters { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    #filters { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
 
     .compare, .places { margin: 1.5rem 0 0; }
     .compare h3, .places h3 { margin-top: 0; }
@@ -296,16 +310,16 @@
   <div class="page">
     <header>
       <div class="top">
-        <h1>College-town home sales: Q1 to Q10</h1>
+        <div class="title-block">
+          <h1>College-town home sales</h1>
+          <p class="subtitle">What homes sell for near America's college campuses</p>
+        </div>
         <button type="button" id="theme-toggle" aria-pressed="false">Dark mode</button>
       </div>
-      <p class="tagline">Ten questions about home sales in college towns, each answered from the data.</p>
       <p class="lede">
-        Ten questions about the College-town home sales dataset, answered from
-        <code>data/college_town_home_sales.csv</code>. The page's script computes every number below
-        when it loads, and the filters in Explore and the controls in Q7 to Q10 change the numbers in place. The page address
-        holds every filter, so a copied link opens the same view.
-        <code>scripts/check_answers.py</code> computes the same answers separately.
+        This site answers ten questions about the sales file, and each answer has a chart. Explore filters the sales and compares
+        places. Every number is computed in your browser from the data, and the page address keeps your view, so a copied link
+        opens the same one.
       </p>
       <dl class="headline" id="headline" hidden>
         <div><dt>Sales in the file</dt><dd id="hl-sales">&nbsp;</dd><dd class="sub" id="hl-valid"></dd></div>
@@ -320,10 +334,7 @@
     </header>
 
     <main id="content" hidden>
-      <section class="method" aria-labelledby="method-title">
-        <h2 id="method-title">How the numbers are made</h2>
-        <ul id="rules"></ul>
-      </section>
+      <p class="method-link">Every number on this page is computed from the sales file in your browser. The rules are in <a href="#method-data">Data and methods</a>.</p>
 
       <section class="question" id="q1" aria-labelledby="q1-title">
         <p class="qlabel">Question 1</p>
@@ -516,6 +527,7 @@
               <tbody id="cmp-rows"></tbody>
             </table>
           </div>
+          <p id="cmp-empty" class="note" role="status"></p>
         </div>
 
         <div class="places" aria-labelledby="places-title">
@@ -631,6 +643,7 @@
         <h3>Dataset</h3>
         <p>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
         <p class="note">Values are as reported by the collection source, not verified against county records. The full description is in <code>docs/data_description_sheet.md</code>.</p>
+        <p>The script <code>scripts/check_answers.py</code> computes the same answers separately, so the two can be compared.</p>
 
         <h3>Price rule</h3>
         <p id="m-price"></p>
@@ -662,7 +675,8 @@
 
     <footer>
       <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
-      <p>Charts: Apache ECharts 5.5.1, included in <code>vendor/echarts/</code> under the Apache License 2.0. Map: Leaflet 1.9.4, included in <code>vendor/leaflet/</code> under the BSD 2-Clause License.</p>
+      <p>Built with <a href="https://claude.com/claude-code">Claude Code</a>. Charts: Apache ECharts 5.5.1 (Apache License 2.0). Map: Leaflet 1.9.4 (BSD 2-Clause License). Fonts: Inter and Space Grotesk (SIL Open Font License). The libraries and fonts are in the repository's <code>vendor/</code> folder.</p>
+      <p><a href="https://github.com/krithik1-ux/campus-home-sale">Source code on GitHub</a></p>
     </footer>
   </div>
 
@@ -1018,6 +1032,11 @@
       function axisTitle(text) {
         return { name: text, nameLocation: "middle", nameGap: 30, nameTextStyle: { color: MUTED, fontSize: 13 } };
       }
+      // Short campus names, the same as the map labels. Tooltips keep the full name.
+      function shortCampus(name) { var m = MAP_LABELS[name]; return m ? m[0] : name; }
+      function valueTitle(text) {
+        return { name: text, nameLocation: "middle", nameGap: 48, nameTextStyle: { color: MUTED, fontSize: 13 } };
+      }
       function categoryTitle(text) {
         return { name: text, nameLocation: "end", nameTextStyle: { color: MUTED, fontSize: 13 } };
       }
@@ -1032,38 +1051,13 @@
         charts.push(chart);
       }
 
-      function renderMethod(d) {
-        var ul = document.getElementById("rules");
-        ul.textContent = "";
-        var items = [
-          "Each row is one sale, keyed by listing_id. No row is dropped for a repeated street address. There are " +
-            count(d.total) + " rows.",
-          "Valid price: sale_price from $10,000 to $5,000,000 inclusive. That keeps " + count(d.validCount) +
-            " sales. It leaves out " + count(d.underMin) + " under $10,000 and " + count(d.overMax) +
-            " over $5,000,000. Q2 and the first ranking in Q3 use all rows.",
-          "City means city and state together: " + d.cityCount + " cities. Campus area means the university column: " +
-            d.campusCount + " campus areas.",
-          "Days on market is contract_date minus list_date, for valid-price sales with both dates (" +
-            count(d.validWithDays) + " sales). A blank date is not counted as zero.",
-          "The year comes from sale_date. " + count(d.noSaleYear) + " sales have no sale_date, so they are not in Q4. " +
-            "Medians are used unless a question says mean (Q2 and Q3).",
-          "When cities or campus areas tie, every tied name is listed in the text and highlighted in the chart.",
-          "Money is shown in whole dollars, rounded half up. Percentages show one decimal place, and Q6 shows two."
-        ];
-        items.forEach(function (text) {
-          var li = document.createElement("li");
-          li.textContent = text;
-          ul.appendChild(li);
-        });
-      }
-
       function renderQ1(d) {
         var box = answerBox("q1");
         var top = d.q1ext;
         var topEntry = d.q1[0];
         if (top.hi.length === 1) {
           para(box, [K(top.hi[0]), " has the highest median sale price, " + "", K(money(top.hiValue)),
-            ", from " + count(topEntry.n) + " sales at valid prices."]);
+            ", from " + salesText(topEntry.n) + " at valid prices."]);
         } else {
           para(box, [K(listNames(top.hi)), " tie for the highest median sale price, at ", K(money(top.hiValue)), "."]);
         }
@@ -1072,7 +1066,7 @@
         if (second) {
           para(box, ["The next highest is " + second.city + " at " + money(second.median) + "."]);
         }
-        para(box, ["Every city is in the chart, using valid prices only (" + count(d.validCount) + " sales in all)."]);
+        para(box, ["Every city is in the chart, using valid prices only (" + salesText(d.validCount) + " in all)."]);
 
         var ordered = d.q1.slice().reverse();
         var hiSet = new Set(top.hi);
@@ -1083,7 +1077,7 @@
             trigger: "item",
             formatter: function (p) {
               return "<b>" + p.name + "</b><br>Median " + money(p.value) + "<br>" +
-                count(p.data.n) + " sales (valid prices)";
+                salesText(p.data.n) + " (valid prices)";
             }
           },
           xAxis: Object.assign({
@@ -1124,8 +1118,8 @@
           para(box, [K(listNames(top.hi)), " tie for the largest gap, at ", K(pct(t.gap, 1)), "."]);
         }
         if (t.overMax > 0) {
-          para(box, ["What causes it: a few very large prices. " + t.city + " has " + count(t.overMax) +
-            " sales above " + money(MAX_PRICE) + ", including one recorded at " + money(t.maxPrice) +
+          para(box, ["What causes it: a few very large prices. " + t.city + " has " + salesText(t.overMax) +
+            " above " + money(MAX_PRICE) + ", including one recorded at " + money(t.maxPrice) +
             ". The mean counts every sale in full, so those prices pull it up, while the median only reflects the middle sale."]);
         } else {
           para(box, ["What causes it: a few high prices pull the mean above the median, while the median stays at the middle sale."]);
@@ -1313,8 +1307,8 @@
             trigger: "item",
             formatter: function (p) {
               var x = p.data.entry;
-              return "<b>" + x.campus + "</b><br>2024: " + money(x.m24) + " (" + count(x.n24) + " sales)<br>2025: " +
-                money(x.m25) + " (" + count(x.n25) + " sales)<br>Change " + pct(x.change, 1);
+              return "<b>" + x.campus + "</b><br>2024: " + money(x.m24) + " (" + salesText(x.n24) + ")<br>2025: " +
+                money(x.m25) + " (" + salesText(x.n25) + ")<br>Change " + pct(x.change, 1);
             }
           },
           xAxis: {
@@ -1329,7 +1323,7 @@
           },
           yAxis: Object.assign({
             type: "category",
-            data: ordered.map(function (x) { return x.campus; }),
+            data: ordered.map(function (x) { return shortCampus(x.campus); }),
             axisTick: { show: false },
             axisLine: { show: true, onZero: false, lineStyle: { color: MID } },
             axisLabel: catLabel({ margin: 14 })
@@ -1359,8 +1353,8 @@
         var slowEntry = d.q5.filter(function (x) { return x.campus === slow.hi[0]; })[0];
         var fastEntry = d.q5.filter(function (x) { return x.campus === slow.lo[0]; })[0];
         para(box, [K(listNames(slow.hi)), (slow.hi.length === 1 ? " is the slowest" : " tie for the slowest"),
-          ", with a median of ", K(days(slowEntry.median)), " from listing to contract (" + count(slowEntry.n) +
-          " sales with both dates)."]);
+          ", with a median of ", K(days(slowEntry.median)), " from listing to contract (" + salesText(slowEntry.n) +
+          " with both dates)."]);
         para(box, [K(listNames(slow.lo)), (slow.lo.length === 1 ? " is the fastest" : " tie for the fastest"),
           ", with a median of ", K(days(fastEntry.median)), "."]);
         para(box, ["The median is used because the long tail of slow sales would pull a mean well above a typical sale. " +
@@ -1375,7 +1369,7 @@
           return {
             value: [x.whiskerLow, x.q1, x.median, x.q3, x.whiskerHigh],
             tip: "<b>" + x.campus + "</b><br>Median " + days(x.median) + "<br>Middle half " + days(x.q1) + " to " +
-              days(x.q3) + "<br>" + count(x.n) + " sales",
+              days(x.q3) + "<br>" + salesText(x.n) + "",
             itemStyle: { color: hi ? WASH : SPLIT, borderColor: hi ? ACCENT : DARK, borderWidth: 1.5 }
           };
         });
@@ -1390,14 +1384,14 @@
             });
           });
         });
-        var medianByCampus = new Map(d.q5.map(function (x) { return [x.campus, x.median]; }));
+        var medianByCampus = new Map(d.q5.map(function (x) { return [shortCampus(x.campus), x.median]; }));
         var beyond = d.valid.filter(function (s) { return s.days !== null && s.days > DAYS_AXIS_MAX; }).length;
         byId("q5-note").textContent = "The axis stops at " + DAYS_AXIS_MAX + " days so the boxes stay readable. " +
           count(beyond) + " valid-price sales took longer than " + DAYS_AXIS_MAX + " days (the longest took " +
           count(d.maxDays) + "). Those sales are not drawn, but every median, box and whisker uses all of them.";
-        makeChart("q5-chart", (NARROW ? 66 : 50) * ordered.length + 70, {
+        makeChart("q5-chart", (NARROW ? 74 : 62) * ordered.length + 70, {
           textStyle: TEXT_STYLE,
-          grid: { left: 8, right: 40, top: 26, bottom: 46, containLabel: true },
+          grid: { left: 8, right: 40, top: 36, bottom: 46, containLabel: true },
           tooltip: { trigger: "item", formatter: function (p) { return p.data.tip; } },
           xAxis: {
             type: "value", min: 0, max: DAYS_AXIS_MAX, interval: 50,
@@ -1408,7 +1402,7 @@
           },
           yAxis: Object.assign({
             type: "category",
-            data: ordered.map(function (x) { return x.campus; }),
+            data: ordered.map(function (x) { return shortCampus(x.campus); }),
             axisTick: { show: false },
             axisLine: { show: false },
             axisLabel: catLabel({
@@ -1431,14 +1425,14 @@
         var loEntry = d.q6.filter(function (x) { return x.campus === top.lo[0]; })[0];
         if (top.hi.length === 1) {
           para(box, [K(top.hi[0]), " has the highest share, ", K(pct(top.hiValue, 2)), ". Across its " +
-            count(hiEntry.n) + " sales that pass the tax test, annual tax totals " + money(hiEntry.tax) +
+            salesText(hiEntry.n) + " that pass the tax test, annual tax totals " + money(hiEntry.tax) +
             " against " + money(hiEntry.price) + " of sale prices."]);
         } else {
           para(box, [K(listNames(top.hi)), " tie for the highest share, at ", K(pct(top.hiValue, 2)), "."]);
         }
         if (top.lo.length === 1) {
           para(box, [K(top.lo[0]), " has the lowest share, ", K(pct(top.loValue, 2)), ". Across its " +
-            count(loEntry.n) + " sales that pass the tax test, annual tax totals " + money(loEntry.tax) +
+            salesText(loEntry.n) + " that pass the tax test, annual tax totals " + money(loEntry.tax) +
             " against " + money(loEntry.price) + " of sale prices."]);
         } else {
           para(box, [K(listNames(top.lo)), " tie for the lowest share, at ", K(pct(top.loValue, 2)), "."]);
@@ -1455,7 +1449,7 @@
             formatter: function (p) {
               var x = p.data.entry;
               return "<b>" + x.campus + "</b><br>Tax " + money(x.tax) + " on " + money(x.price) +
-                " of sales<br>" + count(x.n) + " sales used<br>Share " + pct(x.ratio, 2);
+                " of sales<br>" + salesText(x.n) + " used<br>Share " + pct(x.ratio, 2);
             }
           },
           xAxis: Object.assign({
@@ -1466,7 +1460,7 @@
           }, axisTitle("Annual tax as a share of sale price")),
           yAxis: Object.assign({
             type: "category",
-            data: ordered.map(function (x) { return x.campus; }),
+            data: ordered.map(function (x) { return shortCampus(x.campus); }),
             axisTick: { show: false },
             axisLine: { show: false },
             axisLabel: catLabel()
@@ -1583,7 +1577,7 @@
         var top = items.reduce(function (m, i) { return Math.max(m, i.value); }, 0);
         return {
           textStyle: TEXT_STYLE,
-          grid: { left: 8, right: 8, top: 26, bottom: 60, containLabel: true },
+          grid: { left: 64, right: 12, top: 26, bottom: 60, containLabel: true },
           tooltip: { trigger: "item", formatter: function (p) { return tipFmt(p.data.item); } },
           xAxis: Object.assign({
             type: "category", data: items.map(function (i) { return i.name; }),
@@ -1594,7 +1588,7 @@
             type: "value", min: 0, max: niceRange(0, top * 1.15, 4).max,
             axisLabel: { color: MUTED, formatter: axes.yFormat },
             splitLine: { lineStyle: { color: SPLIT } }
-          }, categoryTitle(axes.y)),
+          }, valueTitle(axes.y)),
           series: [{
             type: "bar", barWidth: "60%",
             data: items.map(function (i) { return { value: i.value, item: i, itemStyle: { color: i.hi ? ACCENT : BAR } }; }),
@@ -1611,6 +1605,8 @@
 
       function byId(id) { return document.getElementById(id); }
       function salesText(n) { return count(n) + (n === 1 ? " sale" : " sales"); }
+      function isAre(n) { return n === 1 ? "is" : "are"; }
+      function hasHave(n) { return n === 1 ? "has" : "have"; }
       function slugOf(text) { return String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
       function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
       function roundTo(v, decimals) { return Number(v.toFixed(decimals)); }
@@ -2213,6 +2209,12 @@
         var sb = statsOf(rows.filter(function (s) { return inPlace(s, pb); }));
         byId("cmp-head-a").textContent = pa.name;
         byId("cmp-head-b").textContent = pb.name;
+        var emptyPlaces = [];
+        if (!sa.n) emptyPlaces.push(pa.name);
+        if (!sb.n) emptyPlaces.push(pb.name);
+        byId("cmp-empty").textContent = emptyPlaces.length
+          ? "No sales match the filters for " + listNames(emptyPlaces) + ". Try a wider range, or choose Any for a filter."
+          : "";
         var body = byId("cmp-rows");
         body.textContent = "";
         [["Sales", "n"], ["Median sale price", "price"], ["Median days on market", "days"],
@@ -2291,7 +2293,8 @@
           th.setAttribute("aria-sort", active ? (placeSort.dir === "asc" ? "ascending" : "descending") : "none");
           b.querySelector("svg").innerHTML = active ? SORT_ICON[placeSort.dir] : SORT_ICON.none;
         });
-        byId("places-note").textContent = list.length ? "" : "No places to show.";
+        byId("places-note").textContent = list.some(function (p) { return p.n > 0; }) ? ""
+          : "No sales match these filters, so no place has a result. Try a wider range, or choose Any for a filter.";
       }
       function setPlaceSort(key) {
         if (placeSort.key === key) {
@@ -2334,22 +2337,22 @@
         var sales = d.sales;
         var none = function (fn) { return sales.filter(fn).length; };
         byId("m-price").textContent = "A sale is valid when its sale price is from $10,000 to $5,000,000, inclusive. " +
-          count(d.underMin) + " sales are under $10,000 and " + count(d.overMax) + " are over $5,000,000. They are left out of every " +
+          salesText(d.underMin) + " " + isAre(d.underMin) + " under $10,000 and " + salesText(d.overMax) + " " + isAre(d.overMax) + " over $5,000,000. They are left out of every " +
           "answer except Q2 and the first ranking in Q3, which use all rows. The Explore filters always apply this rule, so a " +
           "wider typed range cannot bring those sales back.";
         var items = [
           "Days on market is contract_date minus list_date, for valid-price sales that have both dates. It is not sale_date minus list_date. " +
-            count(none(function (s) { return s.days === null; })) + " sales have no days on market, because a date is blank. A blank is never counted as zero.",
+            salesText(none(function (s) { return s.days === null; })) + " " + hasHave(none(function (s) { return s.days === null; })) + " no days on market, because a date is blank. A blank is never counted as zero.",
           "Blank sale_date: the sale has no year or month, so it is left out of the year filter, Q4 and Q9. " +
-            count(d.noSaleYear) + " sales.",
+            salesText(d.noSaleYear) + ".",
           "Blank year_built: the sale is kept in every result, except when the year-built range in Explore is narrowed. Then it is left out. " +
-            count(none(function (s) { return s.built === null; })) + " sales have no year built.",
+            salesText(none(function (s) { return s.built === null; })) + " " + hasHave(none(function (s) { return s.built === null; })) + " no year built.",
           "Blank garage, basement or fireplace: shown as Unknown, never No. Only Unknown matches a blank value. Blank counts: garage " +
             count(none(function (s) { return s.garage === null; })) + ", basement " +
             count(none(function (s) { return s.basement === null; })) + ", fireplace " +
             count(none(function (s) { return s.fireplace === null; })) + ".",
           "Living area of 0 or blank: left out of median price per square foot only. " +
-            count(none(function (s) { return s.sqft === null; })) + " sales.",
+            salesText(none(function (s) { return s.sqft === null; })) + ".",
           "Blank annual tax: left out of Q6 only. " + count(d.valid.filter(function (s) { return s.tax === null; }).length) + " valid-price sales."
         ];
         var ul = byId("m-missing");
@@ -2400,7 +2403,7 @@
         para(before, [
           "The data description sheet warns that some sale prices are impossible. In this data, the highest recorded price is " +
             money(maxPrice) + ". This page uses one rule: a sale is valid when its price is from " + money(MIN_PRICE) + " to " + money(MAX_PRICE) +
-            ", inclusive. That leaves out " + count(left) + " of " + count(all.length) + " sales: " + count(d.underMin) +
+            ", inclusive. That leaves out " + count(left) + " of " + salesText(all.length) + ": " + count(d.underMin) +
             " under " + money(MIN_PRICE) + " and " + count(d.overMax) + " over " + money(MAX_PRICE) + "."
         ]);
         para(before, [
@@ -2508,7 +2511,6 @@
         byId("status").hidden = true;
         byId("content").hidden = false;
         byId("jump").hidden = false;
-        renderMethod(d);
         renderMethodsSection(d);
         renderHeadline(d);
         setupTheme();
@@ -2549,7 +2551,8 @@
         })
         .then(run)
         .catch(function (err) {
-          showError("The sales data could not be loaded, so no answers are shown. (" + err.message + ")");
+          showError("We could not load the sales file, so no answers are shown. Refresh the page to try again. " +
+            "If it still fails, check that data/college_town_home_sales.csv is in the repository. (" + err.message + ")");
         });
     })();
   </script>
