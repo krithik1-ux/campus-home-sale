@@ -16,6 +16,9 @@
     })();
   </script>
   <style>
+    /* A hidden element stays hidden, even when a class sets its display */
+    [hidden] { display: none !important; }
+
     /* Fonts are self-hosted from vendor/fonts (SIL Open Font License; see the license files there) */
     @font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("vendor/fonts/inter-latin-400-normal.woff2") format("woff2"); }
     @font-face { font-family: "Inter"; font-style: normal; font-weight: 600; font-display: swap; src: url("vendor/fonts/inter-latin-600-normal.woff2") format("woff2"); }
@@ -127,6 +130,10 @@
     .slope-head span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
     .slope-head .left { left: 26%; }
     .slope-head .right { left: 74%; }
+    @media (max-width: 600px) {
+      .slope-head .left { left: 36%; }
+      .slope-head .right { left: 64%; }
+    }
     .chart-title { font-size: 0.9rem; color: var(--muted); margin: 0 0 0.35rem; }
     .chart { width: 100%; min-width: 0; }
     .note { font-size: 0.875rem; color: var(--muted); margin: 0.5rem 0 0; }
@@ -382,7 +389,7 @@
           <div class="answer" id="q3-answer"></div>
           <div class="figure">
             <p class="chart-title">Rank by mean sale price (1 = highest), all rows against valid prices only. Highlighted: cities that change rank.</p>
-            <div class="slope-head" aria-hidden="true"><span class="left">All rows (mean)</span><span class="right">Valid prices only (mean)</span></div>
+            <div class="slope-head" aria-hidden="true"><span class="left">All rows</span><span class="right">Valid prices</span></div>
             <div id="q3-chart" class="chart" role="img"></div>
           </div>
         </div>
@@ -1245,16 +1252,17 @@
             lineStyle: { color: color, width: hi ? 3 : 1.5 },
             itemStyle: { color: color },
             data: [
+              // On a phone the city and rank sit on two lines, so the names fit beside the slopes
               { value: x.rankAll, label: { show: true, position: "left", color: labelColor, fontWeight: hi ? 700 : 400,
-                formatter: x.city + "  #" + x.rankAll } },
+                fontSize: NARROW ? 11 : 12, formatter: NARROW ? x.city + "\n#" + x.rankAll : x.city + "  #" + x.rankAll } },
               { value: x.rankValid, label: { show: true, position: "right", color: labelColor, fontWeight: hi ? 700 : 400,
-                formatter: "#" + x.rankValid + "  " + x.city } }
+                fontSize: NARROW ? 11 : 12, formatter: NARROW ? "#" + x.rankValid + "\n" + x.city : "#" + x.rankValid + "  " + x.city } }
             ]
           };
         });
-        makeChart("q3-chart", 26 * d.q3.length + 70, {
+        makeChart("q3-chart", (NARROW ? 36 : 26) * d.q3.length + 96, {
           textStyle: TEXT_STYLE,
-          grid: { left: "26%", right: "26%", top: 10, bottom: 8 },
+          grid: { left: NARROW ? "36%" : "26%", right: NARROW ? "36%" : "26%", top: 10, bottom: 8 },
           tooltip: {
             trigger: "item",
             formatter: function (p) {
@@ -1314,7 +1322,7 @@
           xAxis: {
             type: "value",
             // Leave room on the left of the longest negative bar, so its label clears the campus names
-            min: function (v) { return niceRange(Math.min(0, v.min) - 0.3 * (v.max - v.min), Math.max(0, v.max), 4).min; },
+            min: function (v) { return niceRange(Math.min(0, v.min) - (NARROW ? 0.5 : 0.3) * (v.max - v.min), Math.max(0, v.max), 4).min; },
             max: function (v) { return niceRange(Math.min(0, v.min), Math.max(0, v.max), 4).max; },
             axisLabel: { color: MUTED, formatter: pctShort },
             splitLine: { lineStyle: { color: SPLIT } },
@@ -1557,7 +1565,7 @@
           tooltip: { trigger: "item", formatter: function (p) { return tipFmt(p.data.item); } },
           xAxis: Object.assign({
             type: "value", min: 0, max: function (v) { return niceRange(0, v.max * 1.2, 4).max; },
-            axisLabel: { color: MUTED, formatter: axes.xFormat },
+            axisLabel: { color: MUTED, formatter: axes.xFormat, hideOverlap: true },
             splitLine: { lineStyle: { color: SPLIT } }
           }, axisTitle(axes.x)),
           yAxis: Object.assign({
@@ -1577,13 +1585,13 @@
         var top = items.reduce(function (m, i) { return Math.max(m, i.value); }, 0);
         return {
           textStyle: TEXT_STYLE,
-          grid: { left: 64, right: 12, top: 26, bottom: 60, containLabel: true },
+          grid: { left: 64, right: 12, top: 26, bottom: NARROW ? 84 : 60, containLabel: true },
           tooltip: { trigger: "item", formatter: function (p) { return tipFmt(p.data.item); } },
           xAxis: Object.assign({
             type: "category", data: items.map(function (i) { return i.name; }),
             axisTick: { show: false }, axisLine: { lineStyle: { color: MID } },
-            axisLabel: { fontSize: 12, color: TEXT, interval: 0, hideOverlap: false }
-          }, axisTitle(axes.x)),
+            axisLabel: { fontSize: 12, color: TEXT, interval: 0, hideOverlap: true, rotate: NARROW ? 50 : 0 }
+          }, axisTitle(axes.x), { nameGap: NARROW ? 58 : 30 }),
           yAxis: Object.assign({
             type: "value", min: 0, max: niceRange(0, top * 1.15, 4).max,
             axisLabel: { color: MUTED, formatter: axes.yFormat },
@@ -1592,7 +1600,7 @@
           series: [{
             type: "bar", barWidth: "60%",
             data: items.map(function (i) { return { value: i.value, item: i, itemStyle: { color: i.hi ? ACCENT : BAR } }; }),
-            label: { show: true, position: "top", fontSize: 12, color: TEXT,
+            label: { show: true, position: "top", fontSize: 12, color: TEXT, hideOverlap: true,
               formatter: function (p) { return labelFmt(p.value); } }
           }]
         };
