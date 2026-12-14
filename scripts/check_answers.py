@@ -4,9 +4,14 @@
 Run from anywhere:
     python3 scripts/check_answers.py
 
-Reads data/college_town_home_sales.csv and prints each answer. Uses only the
-Python standard library. It never writes to the dataset files, and it writes
+Reads data/college_town_home_sales.csv and prints each answer, Q1 to Q6, then
+Q7 to Q10 at the settings the page is tested with (see SETTINGS below). Uses only
+the Python standard library. It never writes to the dataset files, and it writes
 no files at all.
+
+    python3 scripts/check_answers.py --json
+
+prints the Q7 to Q10 results as JSON instead. The browser test reads that JSON.
 
 Rules (see the page's "How the numbers are made" section):
   - Valid price: sale_price from $10,000 to $5,000,000 inclusive.
@@ -19,7 +24,9 @@ Rules (see the page's "How the numbers are made" section):
 """
 
 import csv
+import json
 import statistics
+import sys
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
@@ -29,6 +36,17 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "data" / "college_town_home_sales.csv"
 MIN_PRICE = 10000
 MAX_PRICE = 5000000
+MONTHS = ["January", "February", "March", "April", "May", "June", "July",
+          "August", "September", "October", "November", "December"]
+
+# The settings the page is tested with, for Q7 to Q10.
+SETTINGS = {
+    "q7_beds": [1, 3],
+    "q8_ranges": [(250000, 499999), (400000, 400000)],
+    "q9_city_years": [("Champaign, IL", 2025), ("Madison, WI", 2023)],
+    "q10": {"campus": "University of Illinois Urbana-Champaign", "budget": 400000, "min_beds": 3},
+}
+Q10_BIN_WIDTH = 1.0
 
 
 def round_half_up(x, places):
@@ -213,7 +231,150 @@ def main():
         print(f"    {u}: {pct(v, 2)} (n={used[u]:,}, tax {usd(tax_sum[u])} on {usd(price_sum[u])} of sales)")
     print(f"    Highest: {', '.join(q6_hi)} at {pct(q6[q6_hi[0]], 2)}")
     print(f"    Lowest: {', '.join(q6_lo)} at {pct(q6[q6_lo[0]], 2)}")
+    print()
+
+    # ---- Q7 to Q10 at the tested settings ----
+    print_extension(extension_results(rows, valid))
+
+# ---- Q7 to Q10 (round 2). Each takes the rows it needs and returns plain numbers. ----
+
+def city_median_table(pairs):
+    """pairs: [(city, price-or-days)]. Returns {city: (median, n)} for the cities that have values."""
+    grouped = defaultdict(list)
+    for city, value in pairs:
+        grouped[city].append(value)
+    return {c: (statistics.median(v), len(v)) for c, v in grouped.items()}
+
+
+def q7(valid, beds, all_cities):
+    pairs = [(city_of_row(r), int(r["sale_price"])) for r in valid if int(r["beds"]) == beds]
+    table = city_median_table(pairs)
+    lowest = min(m for m, _ in table.values())
+    return {
+        "beds": beds,
+        "cities": {c: {"median": m, "n": n} for c, (m, n) in table.items()},
+        "lowest": sorted(c for c, (m, _) in table.items() if m == lowest),
+        "lowest_value": lowest,
+        "no_sales": sorted(set(all_cities) - set(table)),
+    }
+
+
+def q8(valid, lo, hi):
+    lo_eff = max(MIN_PRICE, lo)
+    hi_eff = min(MAX_PRICE, hi)
+    pairs = []
+    for r in valid:
+        price = int(r["sale_price"])
+        if lo_eff <= price <= hi_eff and r["list_date"] and r["contract_date"]:
+            d = (date.fromisoformat(r["contract_date"]) - date.fromisoformat(r["list_date"])).days
+            pairs.append((city_of_row(r), d))
+    table = city_median_table(pairs)
+    shortest = min(m for m, _ in table.values()) if table else None
+    return {
+        "min": lo, "max": hi, "effective_min": lo_eff, "effective_max": hi_eff,
+        "cities": {c: {"median_days": m, "n": n} for c, (m, n) in table.items()},
+        "shortest": sorted(c for c, (m, _) in table.items() if m == shortest) if table else [],
+        "shortest_value": shortest,
+    }
+
+
+def q9(rows, city, year):
+    # All rows with a sale date. No price rule.
+    counts = [0] * 12
+    total = 0
+    for r in rows:
+        if city_of_row(r) == city and r["sale_date"][:4] == str(year):
+            counts[int(r["sale_date"][5:7]) - 1] += 1
+            total += 1
+    top = max(counts)
+    return {
+        "city": city, "year": year, "total": total, "counts": counts,
+        "most": [MONTHS[i] for i, c in enumerate(counts) if c == top] if total else [],
+        "most_count": top,
+        "zero_months": [MONTHS[i] for i, c in enumerate(counts) if c == 0],
+    }
+
+
+def q10(valid, campus, budget, min_beds, max_miles_bin_count):
+    sel = [r for r in valid if r["university"] == campus
+           and int(r["sale_price"]) <= budget and int(r["beds"]) >= min_beds]
+    miles = sorted(float(r["miles_to_campus"]) for r in sel)
+    bins = [0] * max_miles_bin_count
+    for m in miles:
+        i = min(int(m // Q10_BIN_WIDTH), max_miles_bin_count - 1)
+        bins[i] += 1
+    result = {"campus": campus, "budget": budget, "min_beds": min_beds,
+              "count": len(miles), "bins": bins, "bin_width": Q10_BIN_WIDTH}
+    if miles:
+        med = statistics.median(miles)
+        result["median_miles"] = med
+        k = int(med // Q10_BIN_WIDTH)
+        result["median_bin"] = k
+    return result
+
+
+def extension_results(rows, valid):
+    all_cities = sorted({city_of_row(r) for r in rows})
+    max_miles = max(float(r["miles_to_campus"]) for r in rows)
+    bin_count = int(-(-max_miles // Q10_BIN_WIDTH))  # ceiling
+    out = {"q7": {}, "q8": {}, "q9": {}, "q10": {}}
+    for b in SETTINGS["q7_beds"]:
+        out["q7"][f"beds={b}"] = q7(valid, b, all_cities)
+    for lo, hi in SETTINGS["q8_ranges"]:
+        out["q8"][f"{lo}-{hi}"] = q8(valid, lo, hi)
+    for city, year in SETTINGS["q9_city_years"]:
+        out["q9"][f"{city} {year}"] = q9(rows, city, year)
+    c = SETTINGS["q10"]
+    out["q10"][f"{c['campus']}|budget={c['budget']}|beds>={c['min_beds']}"] = q10(
+        valid, c["campus"], c["budget"], c["min_beds"], bin_count)
+    return out
+
+
+def city_of_row(r):
+    return f"{r['city'].strip()}, {r['state'].strip()}"
+
+
+def print_extension(ext):
+    print("Q7. Lowest median sale price for a bedroom count (valid prices)")
+    for key, q in ext["q7"].items():
+        print(f"  {key}: {len(q['cities'])} cities with sales")
+        for c, v in sorted(q["cities"].items(), key=lambda kv: kv[1]["median"]):
+            print(f"    {c}: median {usd(v['median'])} (n={v['n']:,})")
+        print(f"    Lowest: {', '.join(q['lowest'])} at {usd(q['lowest_value'])}")
+        print(f"    No sales: {', '.join(q['no_sales']) or 'none'}")
+    print()
+    print("Q8. Shortest median days on market, price range (valid prices, both dates)")
+    for key, q in ext["q8"].items():
+        print(f"  ${q['min']:,} to ${q['max']:,} (used: ${q['effective_min']:,} to ${q['effective_max']:,}): "
+              f"{len(q['cities'])} cities with sales")
+        for c, v in sorted(q["cities"].items(), key=lambda kv: kv[1]["median_days"]):
+            print(f"    {c}: median {days(v['median_days'])} (n={v['n']:,})")
+        if q["shortest"]:
+            print(f"    Shortest: {', '.join(q['shortest'])} at {days(q['shortest_value'])}")
+        else:
+            print("    Shortest: none (no sales with both dates in this range)")
+    print()
+    print("Q9. Sales per month, all rows with a sale date")
+    for key, q in ext["q9"].items():
+        print(f"  {key}: {q['total']:,} sales")
+        for i, c in enumerate(q["counts"]):
+            print(f"    {MONTHS[i]}: {c:,}")
+        print(f"    Most: {', '.join(q['most']) or 'none'} with {q['most_count']:,}")
+        print(f"    Zero months: {', '.join(q['zero_months']) or 'none'}")
+    print()
+    print("Q10. Median miles to campus (valid prices)")
+    for key, q in ext["q10"].items():
+        print(f"  {q['campus']}, budget up to {usd(q['budget'])}, {q['min_beds']}+ bedrooms: {q['count']:,} sales")
+        if q["count"]:
+            print(f"    Median miles to campus: {round_half_up(q['median_miles'], 1)} miles")
+        print(f"    Histogram, {int(q['bin_width'])}-mile bins: " + ", ".join(
+            f"{i}-{i + 1}: {c:,}" for i, c in enumerate(q["bins"])))
 
 
 if __name__ == "__main__":
-    main()
+    if "--json" in sys.argv:
+        all_rows = load_rows()
+        valid_rows = [r for r in all_rows if MIN_PRICE <= int(r["sale_price"]) <= MAX_PRICE]
+        print(json.dumps(extension_results(all_rows, valid_rows), indent=1))
+    else:
+        main()
